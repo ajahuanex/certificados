@@ -1,17 +1,31 @@
 services:
-  pocketbase:
+  pb:
     build:
       context: .
       dockerfile: Dockerfile.pb
-    container_name: certificados-pb
+    container_name: certificados_pb
     ports:
       - "${PORT_PB:-8093}:8080"
     volumes:
       - ./pb_data:/pb/pb_data
     restart: unless-stopped
+    networks:
+      - certificados_net
 
-  # Si deseas dockerizar también el frontend en el futuro, se puede agregar aquí.
-  # frontend:
-  #   build: .
-  #   ports:
-  #     - "8086:8086"
+  frontend:
+    image: nginx:alpine
+    container_name: certificados_frontend
+    ports:
+      - "${PORT_APP:-8086}:80"
+    volumes:
+      - ./dist/certificados-app/browser:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - pb
+    restart: unless-stopped
+    networks:
+      - certificados_net
+
+networks:
+  certificados_net:
+    driver: bridge

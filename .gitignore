@@ -1,5 +1,7 @@
-# Compiled output
-/dist
+# Compiled output — excluir todo dist EXCEPTO el browser estático para despliegue
+/dist/certificados-app/server
+/dist/certificados-app/*.mjs
+/dist/certificados-app/prerendered-routes.json
 /tmp
 /out-tsc
 /bazel-out
