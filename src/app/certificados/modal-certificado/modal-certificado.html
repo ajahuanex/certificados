@@ -1,0 +1,61 @@
+<h2 mat-dialog-title>Cargar Certificado Manual</h2>
+<mat-dialog-content>
+  <form [formGroup]="form" class="modal-form">
+    
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>DNI del Participante</mat-label>
+        <input matInput formControlName="dni" maxlength="8">
+        <mat-icon matPrefix>badge</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>Fecha de Emisión</mat-label>
+        <input matInput type="date" formControlName="fecha">
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>Nombre Completo</mat-label>
+      <input matInput formControlName="nombre_completo" style="text-transform: uppercase;">
+      <mat-icon matPrefix>person</mat-icon>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>Actividad / Curso</mat-label>
+      <input matInput formControlName="actividad">
+      <mat-icon matPrefix>school</mat-icon>
+    </mat-form-field>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>N° de Certificado</mat-label>
+        <input matInput formControlName="numero">
+        <mat-icon matPrefix>tag</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>URL Externa (Opcional)</mat-label>
+        <input matInput formControlName="url_externa">
+        <mat-icon matPrefix>link</mat-icon>
+      </mat-form-field>
+    </div>
+
+    <div class="file-upload-section">
+      <p class="section-title">Archivo PDF del Certificado</p>
+      <div class="upload-box" (click)="fileInput.click()">
+        <mat-icon>upload_file</mat-icon>
+        <span>{{ selectedFile ? selectedFile.name : 'Seleccionar archivo PDF' }}</span>
+        <input type="file" #fileInput hidden accept="application/pdf" (change)="onFileSelected($event)">
+      </div>
+    </div>
+
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="isLoading()">Cancelar</button>
+  <button mat-flat-button color="primary" [disabled]="form.invalid || isLoading()" (click)="onSubmit()">
+    Guardar Certificado
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,100 @@
+<div class="fade-in">
+  <div class="header-actions">
+    <div class="titles">
+      <h1>Importar Certificados</h1>
+      <p>Cargue archivos Excel para importar certificados masivamente</p>
+    </div>
+  </div>
+
+  <div class="import-container">
+    <mat-card class="import-card mat-elevation-z3">
+      <mat-card-header>
+        <mat-card-title>1. Seleccione el Evento de Capacitación</mat-card-title>
+        <mat-card-subtitle>Todos los certificados cargados se asociarán a este evento</mat-card-subtitle>
+      </mat-card-header>
+      
+      <mat-card-content>
+        <div class="event-selector-row">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Evento / Curso</mat-label>
+            <mat-select [value]="selectedEventoId()" (selectionChange)="selectedEventoId.set($event.value)">
+              <div class="select-search-header">
+                <input matInput type="text" [(ngModel)]="searchTerm" placeholder="🔍 Buscar curso o evento..." (keydown)="$event.stopPropagation()" class="search-input-select">
+              </div>
+              @for (evento of filteredEventos(); track evento.id) {
+                <mat-option [value]="evento.id">{{ evento.nombre }} ({{ evento.fecha_evento | date:'yyyy' }})</mat-option>
+              }
+              @if (filteredEventos().length === 0 && !isLoadingEventos()) {
+                <mat-option disabled>El evento no fue encontrado.</mat-option>
+              }
+            </mat-select>
+            @if (isLoadingEventos()) {
+              <mat-hint>Cargando eventos...</mat-hint>
+            }
+          </mat-form-field>
+          
+          <button mat-icon-button color="primary" (click)="loadEventos()" title="Refrescar eventos">
+            <mat-icon>refresh</mat-icon>
+          </button>
+        </div>
+
+        <mat-divider class="my-3"></mat-divider>
+
+        <h3>2. Cargar Archivo Excel</h3>
+        <div class="drop-zone" [class.disabled]="!selectedEventoId()" (click)="selectedEventoId() ? fileInput.click() : null">
+          <mat-icon class="upload-icon">cloud_upload</mat-icon>
+          @if (selectedEventoId()) {
+            <p>Haga clic para seleccionar el archivo .xlsx o .xls</p>
+          } @else {
+            <p class="error-text">Debe seleccionar un evento primero</p>
+          }
+          <input type="file" #fileInput hidden accept=".xlsx, .xls" (change)="onFileSelected($event)">
+        </div>
+
+        @if (isImporting()) {
+          <div class="progress-section">
+            <p>Importando registros: {{ importProgress() }}%</p>
+            <mat-progress-bar mode="determinate" [value]="importProgress()"></mat-progress-bar>
+          </div>
+        }
+
+        @if (importResult()) {
+          <div class="result-section" [class.has-errors]="importResult()!.error > 0">
+            <h3>Resultado de la Importación</h3>
+            <div class="stats">
+              <div class="stat success">
+                <mat-icon>check_circle</mat-icon>
+                <span>{{ importResult()!.success }} Procesados correctamente</span>
+              </div>
+              @if (importResult()!.error > 0) {
+                <div class="stat error">
+                  <mat-icon>error</mat-icon>
+                  <span>{{ importResult()!.error }} Fallidos (ver consola para detalles)</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </mat-card-content>
+
+      <mat-card-actions align="end">
+        <button mat-button (click)="downloadTemplate()">
+          <mat-icon>download</mat-icon>
+          Descargar Plantilla Excel
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <div class="instructions-card mat-elevation-z2">
+       <h3>Instrucciones para el Excel</h3>
+       <ul>
+         <li><strong>Columnas Recomendadas:</strong> DNI, APELLIDOS, NOMBRES (o NOMBRE COMPLETO), TIPO, URL.</li>
+         <li><strong>DNI:</strong> Debe tener 8 dígitos numéricos.</li>
+         <li><strong>Nombres:</strong> Si separa apellidos y nombres, el sistema los unirá automáticamente.</li>
+         <li><strong>Tipo:</strong> Valores aceptados: <em>ASISTENTE, PONENTE, ORGANIZADOR</em> (por defecto: ASISTENTE).</li>
+         <li><strong>URL:</strong> Enlace opcional al certificado digital externo.</li>
+       </ul>
+       <p class="note"><strong>Nota:</strong> Los logos institucionales ya están configurados con rutas absolutas.</p>
+    </div>
+  </div>
+</div>

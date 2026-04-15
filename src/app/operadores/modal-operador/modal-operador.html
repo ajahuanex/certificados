@@ -1,0 +1,63 @@
+<h2 mat-dialog-title>{{ isEditMode ? 'Editar' : 'Nuevo' }} Operador</h2>
+<mat-dialog-content>
+  <form [formGroup]="form" class="modal-form">
+    
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>DNI</mat-label>
+      <input matInput formControlName="dni" placeholder="Ej. 12345678" maxlength="8">
+      <mat-icon matPrefix>badge</mat-icon>
+      @if (form.controls.dni.errors?.['pattern']) {
+        <mat-error>Debe tener 8 dígitos</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>Nombre y Apellidos</mat-label>
+      <input matInput formControlName="nombre" placeholder="Nombre completo" style="text-transform: uppercase;">
+      <mat-icon matPrefix>person</mat-icon>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>Correo Electrónico (Opcional)</mat-label>
+      <input matInput formControlName="email" placeholder="ejemplo@correo.com">
+      <mat-icon matPrefix>email</mat-icon>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>Nivel de Acceso</mat-label>
+      <mat-select formControlName="perfil">
+        @for (p of perfiles; track p) {
+          <mat-option [value]="p">{{ p }}</mat-option>
+        }
+      </mat-select>
+      <mat-icon matPrefix>admin_panel_settings</mat-icon>
+    </mat-form-field>
+
+    <div class="password-row" *ngIf="!isEditMode">
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>Contraseña</mat-label>
+        <input matInput [type]="hidePassword() ? 'password' : 'text'" formControlName="password">
+        <button mat-icon-button matSuffix (click)="hidePassword.set(!hidePassword())" type="button">
+          <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>Confirmar Contraseña</mat-label>
+        <input matInput [type]="hidePassword() ? 'password' : 'text'" formControlName="passwordConfirm">
+      </mat-form-field>
+    </div>
+
+    <div class="edit-password-note" *ngIf="isEditMode">
+       <p><mat-icon>info</mat-icon> La contraseña no se puede cambiar desde este formulario de edición rápida.</p>
+    </div>
+
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="isLoading()">Cancelar</button>
+  <button mat-flat-button color="primary" [disabled]="form.invalid || isLoading()" (click)="onSubmit()">
+    {{ isEditMode ? 'Actualizar' : 'Guardar' }}
+  </button>
+</mat-dialog-actions>

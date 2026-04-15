@@ -1,0 +1,17 @@
+services:
+  pocketbase:
+    build:
+      context: .
+      dockerfile: Dockerfile.pb
+    container_name: certificados-pb
+    ports:
+      - "${PORT_PB:-8093}:8080"
+    volumes:
+      - ./pb_data:/pb/pb_data
+    restart: unless-stopped
+
+  # Si deseas dockerizar también el frontend en el futuro, se puede agregar aquí.
+  # frontend:
+  #   build: .
+  #   ports:
+  #     - "8086:8086"

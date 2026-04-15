@@ -1,0 +1,97 @@
+<div class="login-container">
+  <div class="bg-shape shape-1"></div>
+  <div class="bg-shape shape-2"></div>
+  <div class="bg-shape shape-3"></div>
+
+  <div class="login-wrapper">
+    <div class="glass-card mat-elevation-z8">
+      
+      <div class="card-left-panel">
+        <div class="branding-content">
+          <img src="/assets/logo-drtcp.svg" alt="DRTC Puno" class="logo">
+          <h1>Muestra de<br><span>Certificados</span></h1>
+          <p>Dirección Regional de Transportes y Comunicaciones de Puno</p>
+        </div>
+      </div>
+
+      <div class="card-right-panel">
+        <div class="form-header">
+          <h2>Acceso al Sistema</h2>
+          <p>Ingrese sus credenciales para continuar</p>
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+          @if (loginError()) {
+            <div class="error-banner">
+              <mat-icon color="warn">error_outline</mat-icon>
+              <span>{{ loginError() }}</span>
+            </div>
+          }
+
+          <mat-form-field appearance="outline" class="w-full custom-input">
+            <mat-label>DNI / Usuario</mat-label>
+            <input matInput formControlName="dni" placeholder="Ej. 12345678" maxlength="8">
+            <mat-icon matPrefix>badge</mat-icon>
+            @if (loginForm.controls.dni.hasError('required') && loginForm.controls.dni.touched) {
+              <mat-error>El usuario/DNI es obligatorio</mat-error>
+            }
+            @if (loginForm.controls.dni.hasError('pattern') && loginForm.controls.dni.touched) {
+              <mat-error>El DNI debe tener 8 dígitos</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-full custom-input">
+            <mat-label>Contraseña</mat-label>
+            <input matInput [type]="hidePassword() ? 'password' : 'text'" formControlName="password" placeholder="Su contraseña">
+            <mat-icon matPrefix>lock_outline</mat-icon>
+            <button mat-icon-button matSuffix type="button" (click)="hidePassword.set(!hidePassword())" [attr.aria-label]="'Ocultar contraseña'" [attr.aria-pressed]="hidePassword()">
+              <mat-icon>{{hidePassword() ? 'visibility_off' : 'visibility'}}</mat-icon>
+            </button>
+            @if (loginForm.controls.password.hasError('required') && loginForm.controls.password.touched) {
+              <mat-error>La contraseña es obligatoria</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="captcha-container">
+            <div class="captcha-badge" title="Validación Anti-bot">
+              <span class="captcha-code">{{ captchaText() }}</span>
+              <button mat-icon-button type="button" (click)="generateCaptcha()" title="Generar otro código" tabindex="-1">
+                <mat-icon>refresh</mat-icon>
+              </button>
+            </div>
+            
+            <mat-form-field appearance="outline" class="w-full custom-input captcha-input" style="flex: 1;">
+              <mat-label>Código de Seguridad</mat-label>
+              <input matInput formControlName="captchaInput" placeholder="Ej: {{ captchaText() }}" autocomplete="off" style="text-transform: uppercase" maxlength="3">
+              <mat-icon matPrefix>verified_user</mat-icon>
+              @if (loginForm.controls.captchaInput.hasError('required') && loginForm.controls.captchaInput.touched) {
+                <mat-error>Obligatorio</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="actions">
+            <button mat-flat-button color="primary" type="submit" [disabled]="isLoading() || loginForm.invalid" class="submit-btn w-full premium-button">
+              @if (isLoading()) {
+                <span class="spinner-container">
+                  <span>Iniciando sesión...</span>
+                </span>
+              } @else {
+                <span class="btn-content">
+                  <span>Ingresar al Sistema</span>
+                  <mat-icon>arrow_forward</mat-icon>
+                </span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+    
+    <div class="login-footer">
+       Conectado desde la red: <strong>{{ currentIp() }}</strong>
+    </div>
+
+  </div>
+</div>

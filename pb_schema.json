@@ -1,0 +1,64 @@
+{
+  "collections": [
+    {
+      "id": "eventos_coll_01",
+      "name": "eventos",
+      "type": "base",
+      "schema": [
+        { "name": "nombre", "type": "text", "required": true },
+        { "name": "descripcion", "type": "text" },
+        { "name": "fecha_evento", "type": "date", "required": true },
+        { "name": "organizador", "type": "text" },
+        { "name": "horas_cronologicas", "type": "number", "options": { "min": 0 } }
+      ],
+      "listRule": "@request.auth.id != ''",
+      "viewRule": "@request.auth.id != ''",
+      "createRule": "@request.auth.perfil = 'ADMINISTRADOR'",
+      "updateRule": "@request.auth.perfil = 'ADMINISTRADOR'",
+      "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
+    },
+    {
+      "id": "certificados_01",
+      "name": "certificados",
+      "type": "base",
+      "schema": [
+        { "name": "dni", "type": "text", "required": true, "options": { "min": 8, "max": 8 } },
+        { "name": "nombre_completo", "type": "text", "required": true },
+        { "name": "actividad", "type": "text", "required": false },
+        { "name": "fecha", "type": "date", "required": true },
+        { "name": "numero", "type": "text", "required": true, "unique": true },
+        { "name": "archivo", "type": "file", "options": { "maxSelect": 1, "maxSize": 5242880, "mimeTypes": ["application/pdf"] } },
+        { "name": "url_externa", "type": "url" },
+        { "name": "tipo", "type": "select", "options": { "values": ["ASISTENTE", "ORGANIZADOR", "PONENTE"], "maxSelect": 1 } },
+        { "name": "evento", "type": "relation", "required": true, "options": { "collectionId": "eventos_coll_01", "cascadeDelete": false, "minSelect": 1, "maxSelect": 1 } }
+      ],
+      "indexes": ["CREATE INDEX idx_dni ON certificados (dni)", "CREATE INDEX idx_evento ON certificados (evento)"],
+      "listRule": "@request.auth.id != ''",
+      "viewRule": "@request.auth.id != ''",
+      "createRule": "@request.auth.perfil = 'ADMINISTRADOR'",
+      "updateRule": "@request.auth.perfil = 'ADMINISTRADOR'",
+      "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
+    },
+    {
+       "id": "operadores_coll",
+       "name": "operadores",
+       "type": "auth",
+       "schema": [
+         { "name": "dni", "type": "text", "required": true, "unique": true },
+         { "name": "nombre", "type": "text", "required": true },
+         { "name": "perfil", "type": "select", "options": { "values": ["ADMINISTRADOR", "CONSULTOR"], "maxSelect": 1 } }
+       ],
+       "authOptions": {
+         "allowUsernameAuth": true,
+         "allowEmailAuth": true,
+         "allowOAuth2Auth": false,
+         "minPasswordLength": 8
+       },
+       "listRule": "id = @request.auth.id || @request.auth.perfil = 'ADMINISTRADOR'",
+       "viewRule": "id = @request.auth.id || @request.auth.perfil = 'ADMINISTRADOR'",
+       "createRule": "@request.auth.perfil = 'ADMINISTRADOR'",
+       "updateRule": "id = @request.auth.id || @request.auth.perfil = 'ADMINISTRADOR'",
+       "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
+    }
+  ]
+}
