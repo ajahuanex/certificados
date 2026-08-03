@@ -3,15 +3,25 @@ import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
+    path: '',
+    redirectTo: '/consultas',
+    pathMatch: 'full'
+  },
+  {
+    path: 'consulta',
+    redirectTo: '/consultas',
+    pathMatch: 'full'
+  },
+  {
     path: 'login',
     loadComponent: () => import('./auth/login/login.component').then(m => m.LoginComponent)
   },
   {
-    path: 'consulta',
+    path: 'consultas',
     loadComponent: () => import('./publico/consulta/consulta').then(m => m.Consulta)
   },
   {
-    path: '',
+    path: 'admin',
     loadComponent: () => import('./layout/main-layout/main-layout.component').then(m => m.MainLayoutComponent),
     canActivate: [authGuard],
     children: [
@@ -39,11 +49,16 @@ export const routes: Routes = [
       {
         path: 'busqueda/dni',
         loadComponent: () => import('./busqueda/dni/dni').then(m => m.Dni)
+      },
+      {
+        path: 'configuracion',
+        loadComponent: () => import('./configuracion/configuracion.component').then(m => m.ConfiguracionComponent)
       }
     ]
   },
+
   {
     path: '**',
-    redirectTo: 'certificados'
+    redirectTo: '/consultas'
   }
 ];

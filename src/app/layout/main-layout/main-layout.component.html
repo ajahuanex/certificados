@@ -13,27 +13,31 @@
       </div>
       
       <div class="logo-wrapper" *ngIf="!isHandset() && !isCollapsed() || isHandset()">
-        <img src="/logo-drtcp.svg" alt="Logo DRTC-P" class="sidenav-logo">
+        <img *ngIf="!logoError()" src="/logo-drtcp.svg" alt="Logo DRTC-P" class="sidenav-logo" (error)="handleLogoError()">
+        <mat-icon *ngIf="logoError()" class="fallback-logo">business</mat-icon>
         <div class="brand-text">
           <h2>Certificados</h2>
           <span>Consulta Digital</span>
         </div>
       </div>
       
-      <img src="/assets/img/logo-drpcp.png" alt="Mini Logo" class="sidenav-logo-mini" 
-           *ngIf="!isHandset() && isCollapsed()" 
-           matTooltip="DRTC Puno">
+      <div class="mini-logo-wrapper" *ngIf="!isHandset() && isCollapsed()">
+        <img *ngIf="!logoMiniError()" src="/assets/img/logo-drpcp.png" alt="Mini Logo" class="sidenav-logo-mini" 
+             (error)="handleLogoMiniError()"
+             matTooltip="DRTC Puno">
+        <mat-icon *ngIf="logoMiniError()" class="fallback-logo-mini" color="primary" matTooltip="DRTC Puno">account_balance</mat-icon>
+      </div>
     </div>
 
     <mat-nav-list>
       @if (authService.currentUser(); as user) {
-        <a mat-list-item routerLink="/certificados" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" [matTooltip]="isCollapsed() ? 'Certificados' : ''">
+        <a mat-list-item routerLink="/admin/certificados" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" [matTooltip]="isCollapsed() ? 'Certificados' : ''">
           <mat-icon matListItemIcon>badge</mat-icon>
           <span matListItemTitle *ngIf="!isCollapsed()">Certificados</span>
         </a>
 
         @if (user?.['perfil'] === 'ADMINISTRADOR' || user?.['perfil'] === 'OPERADOR') {
-          <a mat-list-item routerLink="/importar" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Importar' : ''">
+          <a mat-list-item routerLink="/admin/importar" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Importar' : ''">
             <mat-icon matListItemIcon>cloud_upload</mat-icon>
             <span matListItemTitle *ngIf="!isCollapsed()">Importar</span>
           </a>
@@ -42,20 +46,27 @@
         @if (user?.['perfil'] === 'ADMINISTRADOR') {
           <mat-divider style="margin: 10px 0"></mat-divider>
           
-          <a mat-list-item routerLink="/operadores" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Operadores' : ''">
+          <a mat-list-item routerLink="/admin/operadores" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Operadores' : ''">
             <mat-icon matListItemIcon>manage_accounts</mat-icon>
             <span matListItemTitle *ngIf="!isCollapsed()">Operadores</span>
           </a>
 
           <mat-divider style="margin: 10px 0"></mat-divider>
           
-          <a mat-list-item routerLink="/eventos" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Eventos y Cursos' : ''">
+          <a mat-list-item routerLink="/admin/eventos" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Eventos y Cursos' : ''">
             <mat-icon matListItemIcon>event</mat-icon>
             <span matListItemTitle *ngIf="!isCollapsed()">Eventos y Cursos</span>
           </a>
+
+          <mat-divider style="margin: 10px 0"></mat-divider>
+          
+          <a mat-list-item routerLink="/admin/configuracion" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Configuración' : ''">
+            <mat-icon matListItemIcon>settings</mat-icon>
+            <span matListItemTitle *ngIf="!isCollapsed()">Configuraciones</span>
+          </a>
         }
 
-        <a mat-list-item routerLink="/busqueda/dni" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Buscar DNI' : ''">
+        <a mat-list-item routerLink="/admin/busqueda/dni" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Buscar DNI' : ''">
           <mat-icon matListItemIcon>person_search</mat-icon>
           <span matListItemTitle *ngIf="!isCollapsed()">Buscar por DNI</span>
         </a>

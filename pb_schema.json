@@ -11,8 +11,8 @@
         { "name": "organizador", "type": "text" },
         { "name": "horas_cronologicas", "type": "number", "options": { "min": 0 } }
       ],
-      "listRule": "@request.auth.id != ''",
-      "viewRule": "@request.auth.id != ''",
+      "listRule": "",
+      "viewRule": "",
       "createRule": "@request.auth.perfil = 'ADMINISTRADOR'",
       "updateRule": "@request.auth.perfil = 'ADMINISTRADOR'",
       "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
@@ -33,8 +33,8 @@
         { "name": "evento", "type": "relation", "required": true, "options": { "collectionId": "eventos_coll_01", "cascadeDelete": false, "minSelect": 1, "maxSelect": 1 } }
       ],
       "indexes": ["CREATE INDEX idx_dni ON certificados (dni)", "CREATE INDEX idx_evento ON certificados (evento)"],
-      "listRule": "@request.auth.id != ''",
-      "viewRule": "@request.auth.id != ''",
+      "listRule": "",
+      "viewRule": "",
       "createRule": "@request.auth.perfil = 'ADMINISTRADOR'",
       "updateRule": "@request.auth.perfil = 'ADMINISTRADOR'",
       "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
@@ -46,7 +46,7 @@
        "schema": [
          { "name": "dni", "type": "text", "required": true, "unique": true },
          { "name": "nombre", "type": "text", "required": true },
-         { "name": "perfil", "type": "select", "options": { "values": ["ADMINISTRADOR", "CONSULTOR"], "maxSelect": 1 } }
+         { "name": "perfil", "type": "select", "options": { "values": ["ADMINISTRADOR", "OPERADOR", "CONSULTOR"], "maxSelect": 1 } }
        ],
        "authOptions": {
          "allowUsernameAuth": true,

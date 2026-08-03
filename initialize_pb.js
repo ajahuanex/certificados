@@ -3,9 +3,8 @@ const fs = require('fs');
 const path = require('path');
 
 async function initialize() {
-    // Usar el puerto de las variables de entorno para construir la URL
-    const PORT_PB = process.env.PORT_PB || '8093';
-    const PB_URL = `http://127.0.0.1:${PORT_PB}`;
+    // Usar URL completa de variable de entorno o construirla con el puerto local
+    const PB_URL = process.env.PB_URL || `http://127.0.0.1:${process.env.PORT_PB || '8093'}`;
     const pb = new PocketBase(PB_URL);
 
     // Credenciales de Admin de PocketBase

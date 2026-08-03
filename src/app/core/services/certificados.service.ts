@@ -77,6 +77,26 @@ export class CertificadosService {
     return await this.pbService.pb.collection('certificados').create(formData);
   }
 
+  async updateCertificado(id: string, data: CertificadoData): Promise<RecordModel> {
+    const formData = new FormData();
+    formData.append('dni', data.dni);
+    formData.append('nombre_completo', data.nombre_completo);
+    formData.append('actividad', data.actividad || '');
+    formData.append('fecha', data.fecha);
+    formData.append('numero', data.numero);
+    formData.append('evento', data.evento);
+    if (data.tipo) {
+      formData.append('tipo', data.tipo);
+    }
+    if (data.archivo) {
+      formData.append('archivo', data.archivo);
+    }
+    if (data.url_externa) {
+      formData.append('url_externa', data.url_externa);
+    }
+    return await this.pbService.pb.collection('certificados').update(id, formData);
+  }
+
   async deleteCertificado(id: string): Promise<boolean> {
     return await this.pbService.pb.collection('certificados').delete(id);
   }

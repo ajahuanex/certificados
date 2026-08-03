@@ -141,6 +141,8 @@ export class MainLayoutComponent {
   );
 
   isCollapsed = signal(false);
+  logoError = signal(false);
+  logoMiniError = signal(false);
 
   constructor() {
     effect(() => {
@@ -160,6 +162,14 @@ export class MainLayoutComponent {
     } else {
       this.isCollapsed.update(v => !v);
     }
+  }
+
+  handleLogoError() {
+    this.logoError.set(true);
+  }
+
+  handleLogoMiniError() {
+    this.logoMiniError.set(true);
   }
 
   async onFileSelected(event: any) {
@@ -184,6 +194,7 @@ export class MainLayoutComponent {
 
   onLogout() {
     this.authService.logout();
+    this.router.navigate(['/']);
   }
 
   stopImpersonating() {

@@ -36,4 +36,11 @@ export class OperadorService {
   async deleteOperador(id: string): Promise<boolean> {
     return await this.pbService.client.collection('operadores').delete(id);
   }
+
+  async forcePasswordReset(id: string, password: string): Promise<any> {
+    return await this.pbService.client.send('/api/force-password', {
+      method: 'POST',
+      body: { id, password }
+    });
+  }
 }

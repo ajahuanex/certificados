@@ -95,14 +95,24 @@ export class ModalOperador implements OnInit {
         nombre: val.nombre!.toUpperCase(),
         email: payloadEmail.toLowerCase(),
         perfil: val.perfil!,
-        password: val.password || 'password123',
-        passwordConfirm: val.passwordConfirm || 'password123',
         emailVisibility: true
       };
 
+      if (!this.isEditMode) {
+        payload.password = val.password || 'password123';
+        payload.passwordConfirm = val.passwordConfirm || 'password123';
+      }
+
       if (this.isEditMode) {
         await this.operadorService.updateOperador(this.data!.id, payload);
-        this.snackBar.open('Operador actualizado', 'Cerrar', { duration: 3000 });
+        
+        // Si el administrador escribió una nueva contraseña manualmente, forzamos el cambio en el backend
+        if (val.password && val.password.trim().length > 0) {
+           await this.operadorService.forcePasswordReset(this.data!.id, val.password);
+           this.snackBar.open('Operador actualizado (Contraseña reestablecida)', 'Cerrar', { duration: 4000 });
+        } else {
+           this.snackBar.open('Operador actualizado', 'Cerrar', { duration: 3000 });
+        }
       } else {
         await this.operadorService.createOperador(payload);
         this.snackBar.open('Operador creado', 'Cerrar', { duration: 3000 });

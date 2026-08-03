@@ -23,7 +23,7 @@ export class AuthService {
       return authData;
     } catch (error) {
       console.error('Login error:', error);
-      throw error;
+      return false;
     }
   }
 

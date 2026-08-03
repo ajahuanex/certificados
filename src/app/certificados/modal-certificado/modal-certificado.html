@@ -23,7 +23,11 @@
 
     <mat-form-field appearance="outline" class="w-full">
       <mat-label>Actividad / Curso</mat-label>
-      <input matInput formControlName="actividad">
+      <mat-select formControlName="evento">
+        <mat-option *ngFor="let ev of eventos()" [value]="ev.id">
+          {{ ev.nombre }}
+        </mat-option>
+      </mat-select>
       <mat-icon matPrefix>school</mat-icon>
     </mat-form-field>
 

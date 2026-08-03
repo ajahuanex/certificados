@@ -33,9 +33,9 @@
       <mat-icon matPrefix>admin_panel_settings</mat-icon>
     </mat-form-field>
 
-    <div class="password-row" *ngIf="!isEditMode">
+    <div class="password-row">
       <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Contraseña</mat-label>
+        <mat-label>{{ isEditMode ? 'Nueva Contraseña (Dejar en blanco para no cambiar)' : 'Contraseña' }}</mat-label>
         <input matInput [type]="hidePassword() ? 'password' : 'text'" formControlName="password">
         <button mat-icon-button matSuffix (click)="hidePassword.set(!hidePassword())" type="button">
           <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
@@ -43,13 +43,9 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Confirmar Contraseña</mat-label>
+        <mat-label>Confirmar {{ isEditMode ? 'Nueva ' : '' }}Contraseña</mat-label>
         <input matInput [type]="hidePassword() ? 'password' : 'text'" formControlName="passwordConfirm">
       </mat-form-field>
-    </div>
-
-    <div class="edit-password-note" *ngIf="isEditMode">
-       <p><mat-icon>info</mat-icon> La contraseña no se puede cambiar desde este formulario de edición rápida.</p>
     </div>
 
   </form>

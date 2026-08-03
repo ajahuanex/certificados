@@ -81,7 +81,7 @@ export class LoginComponent implements OnInit {
     this.isLoading.set(false);
 
     if (success) {
-      this.router.navigate(['/certificados']);
+      this.router.navigate(['/admin/certificados']);
     } else {
       this.loginError.set('DNI o contraseña incorrectos. Por favor, intente nuevamente.');
       this.generateCaptcha();
