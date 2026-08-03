@@ -21,6 +21,10 @@ export const routes: Routes = [
     loadComponent: () => import('./publico/consulta/consulta').then(m => m.Consulta)
   },
   {
+    path: 'credencial/:uuid',
+    loadComponent: () => import('./publico/credencial-detalle/credencial-detalle').then(m => m.CredencialDetalle)
+  },
+  {
     path: 'admin',
     loadComponent: () => import('./layout/main-layout/main-layout.component').then(m => m.MainLayoutComponent),
     canActivate: [authGuard],
@@ -33,6 +37,10 @@ export const routes: Routes = [
       {
         path: 'certificados',
         loadComponent: () => import('./certificados/lista/lista.component').then(m => m.ListaComponent)
+      },
+      {
+        path: 'credenciales',
+        loadComponent: () => import('./credenciales/lista/lista.component').then(m => m.ListaComponent)
       },
       {
         path: 'importar',

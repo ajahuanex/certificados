@@ -32,8 +32,13 @@
     <mat-nav-list>
       @if (authService.currentUser(); as user) {
         <a mat-list-item routerLink="/admin/certificados" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" [matTooltip]="isCollapsed() ? 'Certificados' : ''">
-          <mat-icon matListItemIcon>badge</mat-icon>
+          <mat-icon matListItemIcon>workspace_premium</mat-icon>
           <span matListItemTitle *ngIf="!isCollapsed()">Certificados</span>
+        </a>
+
+        <a mat-list-item routerLink="/admin/credenciales" routerLinkActive="active-link" [matTooltip]="isCollapsed() ? 'Credenciales' : ''">
+          <mat-icon matListItemIcon>badge</mat-icon>
+          <span matListItemTitle *ngIf="!isCollapsed()">Credenciales</span>
         </a>
 
         @if (user?.['perfil'] === 'ADMINISTRADOR' || user?.['perfil'] === 'OPERADOR') {

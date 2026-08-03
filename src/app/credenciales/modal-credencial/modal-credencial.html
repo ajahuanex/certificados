@@ -1,0 +1,91 @@
+<h2 mat-dialog-title class="modal-title">
+  <mat-icon color="primary">badge</mat-icon>
+  <span>{{ data ? 'Editar Credencial' : 'Nueva Credencial de Identificación' }}</span>
+</h2>
+
+<mat-dialog-content class="modal-content">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-container">
+    
+    <!-- Sección Fotografía con Vista Previa -->
+    <div class="photo-upload-section">
+      <div class="photo-preview-box">
+        @if (photoPreview()) {
+          <img [src]="photoPreview()" alt="Previsualización" class="preview-img" />
+        } @else {
+          <mat-icon class="placeholder-icon">person</mat-icon>
+        }
+      </div>
+      <div class="photo-controls">
+        <label for="fotoInput" class="upload-btn">
+          <mat-icon>add_a_photo</mat-icon>
+          <span>{{ photoPreview() ? 'Cambiar Foto' : 'Subir Foto' }}</span>
+        </label>
+        <input type="file" id="fotoInput" accept="image/png, image/jpeg, image/webp" (change)="onFileSelected($event)" hidden />
+        <small class="file-hint">JPG, PNG o WEBP (Máx. 5MB)</small>
+      </div>
+    </div>
+
+    <!-- Campos de Texto -->
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>DNI</mat-label>
+        <input matInput formControlName="dni" placeholder="Ej. 01224199" maxlength="8" />
+        <mat-icon matPrefix>badge</mat-icon>
+        <mat-error *ngIf="form.get('dni')?.hasError('required')">El DNI es obligatorio</mat-error>
+        <mat-error *ngIf="form.get('dni')?.hasError('pattern')">Debe tener 8 dígitos numéricos</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Nombres y Apellidos</mat-label>
+        <input matInput formControlName="nombre_apellidos" placeholder="Ej. MAXIMO RAMON QUISPE TURPO" />
+        <mat-icon matPrefix>person</mat-icon>
+        <mat-error *ngIf="form.get('nombre_apellidos')?.hasError('required')">Nombre es obligatorio</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Cargo / Función</mat-label>
+        <input matInput formControlName="cargo" placeholder="Ej. Sub Director de Licencias" />
+        <mat-icon matPrefix>work</mat-icon>
+        <mat-error *ngIf="form.get('cargo')?.hasError('required')">El cargo es obligatorio</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Periodo</mat-label>
+        <input matInput formControlName="periodo" placeholder="Ej. 2026" />
+        <mat-icon matPrefix>calendar_today</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>N° Celular</mat-label>
+        <input matInput formControlName="celular" placeholder="Ej. 990268455" />
+        <mat-icon matPrefix>phone</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Dirección</mat-label>
+        <input matInput formControlName="direccion" placeholder="Ej. Jr. Lima #994" />
+        <mat-icon matPrefix>location_on</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Estado de Credencial</mat-label>
+        <mat-select formControlName="estado">
+          <mat-option value="VIGENTE">VIGENTE</mat-option>
+          <mat-option value="EXPIRADO">EXPIRADO</mat-option>
+          <mat-option value="SUSPENDIDO">SUSPENDIDO</mat-option>
+          <mat-option value="INACTIVO">INACTIVO</mat-option>
+        </mat-select>
+        <mat-icon matPrefix>verified</mat-icon>
+      </mat-form-field>
+    </div>
+
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="modal-actions">
+  <button mat-button mat-dialog-close [disabled]="isLoading()">Cancelar</button>
+  <button mat-raised-button color="primary" (click)="onSubmit()" [disabled]="isLoading()">
+    <mat-icon *ngIf="!isLoading()">save</mat-icon>
+    <span>{{ isLoading() ? 'Guardando...' : 'Guardar Credencial' }}</span>
+  </button>
+</mat-dialog-actions>

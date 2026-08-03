@@ -59,6 +59,34 @@
        "createRule": "@request.auth.perfil = 'ADMINISTRADOR'",
        "updateRule": "id = @request.auth.id || @request.auth.perfil = 'ADMINISTRADOR'",
        "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
+    },
+    {
+      "id": "credenciales_coll",
+      "name": "credenciales",
+      "type": "base",
+      "schema": [
+        { "name": "dni", "type": "text", "required": true },
+        { "name": "nombre_apellidos", "type": "text", "required": true },
+        { "name": "cargo", "type": "text", "required": true },
+        { "name": "periodo", "type": "text", "required": true },
+        { "name": "celular", "type": "text" },
+        { "name": "direccion", "type": "text" },
+        { "name": "codigo_uuid", "type": "text", "required": true, "unique": true },
+        { "name": "foto", "type": "file", "options": { "maxSelect": 1, "maxSize": 5242880, "mimeTypes": ["image/jpeg", "image/png", "image/webp"] } },
+        { "name": "estado", "type": "select", "options": { "values": ["VIGENTE", "EXPIRADO", "SUSPENDIDO", "INACTIVO"], "maxSelect": 1 } },
+        { "name": "fecha_emision", "type": "date" },
+        { "name": "fecha_vencimiento", "type": "date" },
+        { "name": "observaciones", "type": "text" }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_credencial_dni ON credenciales (dni)",
+        "CREATE UNIQUE INDEX idx_credencial_uuid ON credenciales (codigo_uuid)"
+      ],
+      "listRule": "",
+      "viewRule": "",
+      "createRule": "@request.auth.perfil = 'ADMINISTRADOR' || @request.auth.perfil = 'OPERADOR'",
+      "updateRule": "@request.auth.perfil = 'ADMINISTRADOR' || @request.auth.perfil = 'OPERADOR'",
+      "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
     }
   ]
 }

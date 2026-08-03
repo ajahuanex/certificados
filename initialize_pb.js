@@ -59,38 +59,51 @@ async function initialize() {
         }
         const schemaData = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
         
-        console.log('Sincronizando colecciones...');
-        await pb.collections.import(schemaData.collections, true);
+        console.log('Sincronizando colecciones (preservando datos)...');
+        await pb.collections.import(schemaData.collections, false);
         
         console.log(`Verificando operador con DNI: ${OP_DNI}...`);
         try {
             const existing = await pb.collection('operadores').getFirstListItem(`dni="${OP_DNI}"`);
-            console.log(`Operador ${OP_DNI} ya existe. Actualizando datos...`);
-            
-            await pb.collection('operadores').update(existing.id, {
-                username: OP_DNI,
-                nombre: OP_NOMBRE,
-                password: OP_PASS,
-                passwordConfirm: OP_PASS,
-                perfil: OP_PERFIL
-            });
-            console.log('Datos de operador actualizados correctamente.');
+            console.log(`Operador ${OP_DNI} ya existe.`);
         } catch (e) {
-            console.log('Creando operador administrador por defecto...');
-            await pb.collection('operadores').create({
-                username: OP_DNI,
-                dni: OP_DNI,
-                nombre: OP_NOMBRE,
-                password: OP_PASS,
-                passwordConfirm: OP_PASS,
-                perfil: OP_PERFIL,
-                emailVisibility: true
-            });
-            console.log(`Operador creado exitosamente:`);
-            console.log(`- Usuario (DNI): ${OP_DNI}`);
-            console.log(`- Contraseña: ${OP_PASS}`);
+            try {
+                console.log('Creando operador administrador por defecto...');
+                await pb.collection('operadores').create({
+                    username: OP_DNI,
+                    dni: OP_DNI,
+                    nombre: OP_NOMBRE,
+                    password: OP_PASS,
+                    passwordConfirm: OP_PASS,
+                    perfil: OP_PERFIL,
+                    emailVisibility: true
+                });
+                console.log(`Operador creado exitosamente: ${OP_DNI}`);
+            } catch (err) {
+                console.log('Operador ya estaba registrado o no requiere actualización.');
+            }
         }
         
+        console.log('Sincronizando credenciales iniciales (datos del Excel)...');
+        const credencialesIniciales = [
+            { dni: '01224199', nombre_apellidos: 'MAXIMO RAMON QUISPE TURPO', cargo: 'Sub Director de Licencias', periodo: '2026', celular: '990268455', direccion: 'Jr. Lima #994', codigo_uuid: 'c4b12a89-7e3f-4a0b-8d12-9876543210f1', estado: 'VIGENTE' },
+            { dni: '01226573', nombre_apellidos: 'GUILLERMO APAZA POMA', cargo: 'Área de evaluación Técnica', periodo: '2026', celular: '951939695', direccion: 'Jr. Lima #994', codigo_uuid: 'c4b12a89-7e3f-4a0b-8d12-9876543210f2', estado: 'VIGENTE' },
+            { dni: '01680300', nombre_apellidos: 'QUINTIN APAZA SONCCO', cargo: 'Control de Calidad', periodo: '2026', celular: '982 374 844', direccion: 'Jr. Lima #994', codigo_uuid: 'c4b12a89-7e3f-4a0b-8d12-9876543210f3', estado: 'VIGENTE' },
+            { dni: '01223669', nombre_apellidos: 'CARLOS EDUARDO ATENCIO ARDILES', cargo: 'Sub Director de Estudios y Obras de arte', periodo: '2026', celular: '951628462', direccion: 'Jr. Lima #994', codigo_uuid: 'c4b12a89-7e3f-4a0b-8d12-9876543210f4', estado: 'VIGENTE' },
+            { dni: '01230516', nombre_apellidos: 'GENOVEVA BARRIGA PATIÑO', cargo: 'SECRETARIA OFICINA DE ADMINISTRACIÓN', periodo: '2026', celular: '951767505', direccion: 'Jr. Lima #994', codigo_uuid: 'c4b12a89-7e3f-4a0b-8d12-9876543210f5', estado: 'VIGENTE' },
+            { dni: '01280968', nombre_apellidos: 'EDGAR EDUARDO BURNEO GONZALES', cargo: 'Sub Director de Transporte', periodo: '2026', celular: '940369663', direccion: 'Jr. Lima #994', codigo_uuid: 'c4b12a89-7e3f-4a0b-8d12-9876543210f6', estado: 'VIGENTE' },
+            { dni: '01862593', nombre_apellidos: 'MIGUEL ANGEL CACERES CRUZ', cargo: 'Sub Director de Fiscalización', periodo: '2026', celular: '951636571', direccion: 'Jr. Lima #994', codigo_uuid: 'c4b12a89-7e3f-4a0b-8d12-9876543210f7', estado: 'VIGENTE' }
+        ];
+
+        for (const cred of credencialesIniciales) {
+            try {
+                await pb.collection('credenciales').getFirstListItem(`dni="${cred.dni}"`);
+            } catch (e) {
+                await pb.collection('credenciales').create(cred);
+                console.log(`Credencial creada para: ${cred.nombre_apellidos}`);
+            }
+        }
+
         console.log('¡PocketBase inicializado correctamente!');
     } catch (err) {
         console.error('Error durante la inicialización:', err.message);

@@ -1,0 +1,138 @@
+<div class="credenciales-container">
+  <div class="page-header">
+    <div class="header-title">
+      <h1>
+        <mat-icon color="primary">badge</mat-icon>
+        Gestión de Credenciales de Identificación
+      </h1>
+      <p>Emisión y administración de credenciales institucionales con código QR de verificación.</p>
+    </div>
+
+    <button mat-raised-button color="primary" class="btn-nueva" (click)="openModal()">
+      <mat-icon>add</mat-icon>
+      Nueva Credencial
+    </button>
+  </div>
+
+  <div class="filter-card mat-elevation-z2">
+    <div class="search-box">
+      <mat-form-field appearance="outline" class="search-input">
+        <mat-label>Buscar por DNI, Nombres o Cargo</mat-label>
+        <input matInput [(ngModel)]="filterSearch" (keyup.enter)="onSearch()" placeholder="Ej: 01224199 o MAXIMO" />
+        <button *ngIf="filterSearch()" matSuffix mat-icon-button (click)="limpiarBusqueda()">
+          <mat-icon>close</mat-icon>
+        </button>
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+      
+      <button mat-raised-button color="accent" (click)="onSearch()">
+        Buscar
+      </button>
+    </div>
+  </div>
+
+  <div class="table-card mat-elevation-z2">
+    <table mat-table [dataSource]="credenciales()" class="w-100">
+      
+      <!-- Foto Column -->
+      <ng-container matColumnDef="foto">
+        <th mat-header-cell *matHeaderCellDef>Foto</th>
+        <td mat-cell *matCellDef="let row">
+          <div class="avatar-cell">
+            <img [src]="getFotoUrl(row)" alt="Foto" class="avatar-img" (error)="onPhotoError($event)" />
+          </div>
+        </td>
+      </ng-container>
+
+      <!-- DNI Column -->
+      <ng-container matColumnDef="dni">
+        <th mat-header-cell *matHeaderCellDef>DNI</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="font-mono">{{ row['dni'] }}</span>
+        </td>
+      </ng-container>
+
+      <!-- Nombre y Apellidos Column -->
+      <ng-container matColumnDef="nombre_apellidos">
+        <th mat-header-cell *matHeaderCellDef>Nombres y Apellidos</th>
+        <td mat-cell *matCellDef="let row">
+          <strong class="person-name-text">{{ row['nombre_apellidos'] }}</strong>
+        </td>
+      </ng-container>
+
+      <!-- Cargo Column -->
+      <ng-container matColumnDef="cargo">
+        <th mat-header-cell *matHeaderCellDef>Cargo / Puesto</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="cargo-badge">{{ row['cargo'] }}</span>
+        </td>
+      </ng-container>
+
+      <!-- Periodo Column -->
+      <ng-container matColumnDef="periodo">
+        <th mat-header-cell *matHeaderCellDef>Periodo</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="periodo-tag">{{ row['periodo'] }}</span>
+        </td>
+      </ng-container>
+
+      <!-- Celular Column -->
+      <ng-container matColumnDef="celular">
+        <th mat-header-cell *matHeaderCellDef>Celular</th>
+        <td mat-cell *matCellDef="let row">
+          <span>{{ row['celular'] || '-' }}</span>
+        </td>
+      </ng-container>
+
+      <!-- Estado Column -->
+      <ng-container matColumnDef="estado">
+        <th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="status-pill" [ngClass]="row['estado'] || 'VIGENTE'">
+            {{ row['estado'] || 'VIGENTE' }}
+          </span>
+        </td>
+      </ng-container>
+
+      <!-- Acciones Column -->
+      <ng-container matColumnDef="acciones">
+        <th mat-header-cell *matHeaderCellDef class="text-center">Acciones</th>
+        <td mat-cell *matCellDef="let row" class="text-center">
+          <div class="actions-wrapper">
+            <button mat-icon-button color="primary" matTooltip="Ver Dashboard / Fotocheck" (click)="verDashboard(row)">
+              <mat-icon>qr_code_scanner</mat-icon>
+            </button>
+
+            <button mat-icon-button matTooltip="Copiar URL del QR" (click)="copiarUrl(row)">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+
+            <button mat-icon-button color="accent" matTooltip="Editar" (click)="openModal(row)">
+              <mat-icon>edit</mat-icon>
+            </button>
+
+            <button mat-icon-button color="warn" matTooltip="Eliminar" (click)="eliminar(row)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+
+    <div *ngIf="credenciales().length === 0 && !isLoading()" class="empty-state">
+      <mat-icon>badge</mat-icon>
+      <p>No se encontraron credenciales registradas.</p>
+    </div>
+
+    <mat-paginator 
+      [length]="totalItems()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 15, 25, 50]"
+      (page)="onPageChange($event)"
+      showFirstLastButtons>
+    </mat-paginator>
+  </div>
+</div>
