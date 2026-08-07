@@ -55,7 +55,7 @@ export class ModalCredencial implements OnInit {
     celular: [''],
     direccion: ['Jr. Lima #994'],
     estado: ['VIGENTE', [Validators.required]],
-    documento_designacion: ['', [Validators.required]],
+    documento_designacion: [''],
     oficina: ['']
   });
 
