@@ -13,7 +13,7 @@ async function initialize() {
 
     // Datos del Operador Inicial
     const OP_DNI = process.env.INITIAL_OPERADOR_DNI || '12345678';
-    const OP_PASS = process.env.INITIAL_OPERADOR_PASS || 'admin123456';
+    const OP_PASS = process.env.INITIAL_OPERADOR_PASS || 'admin123';
     const OP_NOMBRE = process.env.INITIAL_OPERADOR_NOMBRE || 'ADMINISTRADOR SISTEMA';
     const OP_PERFIL = process.env.INITIAL_OPERADOR_PERFIL || 'ADMINISTRADOR';
 

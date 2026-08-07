@@ -1,13 +1,13 @@
-<div class="fade-in" style="padding: 20px;">
-  <div class="header-actions" style="margin-bottom:20px;">
-    <h1 style="margin:0">Búsqueda de Cursos por DNI</h1>
+<div class="dni-search-container fade-in">
+  <div class="header-actions">
+    <h1>Búsqueda de Cursos por DNI</h1>
     <p>Ingrese un DNI para ver los cursos o eventos asociados al trabajador capacitado.</p>
   </div>
 
-  <mat-card class="search-card mat-elevation-z2" style="margin-bottom: 20px;">
+  <mat-card class="search-card mat-elevation-z2">
     <mat-card-content style="padding-top: 16px;">
-      <div class="search-form" style="display: flex; gap: 16px; align-items: baseline;">
-        <mat-form-field appearance="outline" style="flex: 1; max-width: 300px;">
+      <div class="search-form">
+        <mat-form-field appearance="outline" class="dni-field">
           <mat-label>DNI del Trabajador</mat-label>
           <input matInput [(ngModel)]="searchDni" (keyup.enter)="search()" placeholder="Ej. 12345678" maxlength="8">
           <mat-icon matPrefix>badge</mat-icon>
@@ -22,12 +22,12 @@
   </mat-card>
 
   @if (cursos().length > 0) {
-    <div style="margin-bottom: 16px; font-size: 1.1em;">
+    <div class="participant-info">
       PARTICIPANTE: <strong>{{ cursos()[0]['nombre_completo'] || 'TRABAJADOR' }}</strong>
     </div>
 
-    <div class="table-container mat-elevation-z2" style="background: white; border-radius: 8px; overflow:hidden">
-      <table mat-table [dataSource]="cursos()" class="w-full" style="width: 100%;">
+    <div class="table-container mat-elevation-z2">
+      <table mat-table [dataSource]="cursos()" class="w-full">
         
         <ng-container matColumnDef="index">
           <th mat-header-cell *matHeaderCellDef> # </th>
@@ -59,7 +59,7 @@
       </table>
     </div>
   } @else if (hasSearched() && !isLoading()) {
-    <div style="padding: 20px; text-align: center; color: #666; background: white; border-radius: 8px;">
+    <div class="empty-state">
       No se encontraron cursos para este DNI.
     </div>
   }

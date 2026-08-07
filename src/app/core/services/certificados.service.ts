@@ -48,6 +48,24 @@ export class CertificadosService {
     return await this.pbService.pb.collection('eventos').delete(id);
   }
 
+  async getCertificados(page: number = 1, perPage: number = 50, filterStr: string = ''): Promise<{ items: RecordModel[]; totalItems: number; totalPages: number }> {
+    try {
+      const options: any = { requestKey: null, expand: 'evento', sort: '-created' };
+      if (filterStr && filterStr.trim()) {
+        options.filter = filterStr.trim();
+      }
+      const result = await this.pbService.pb.collection('certificados').getList(page, perPage, options);
+      return {
+        items: result.items,
+        totalItems: result.totalItems,
+        totalPages: result.totalPages
+      };
+    } catch (e: any) {
+      console.error('Error al cargar certificados:', e);
+      return { items: [], totalItems: 0, totalPages: 0 };
+    }
+  }
+
   async getCertificadosByDni(dni: string): Promise<RecordModel[]> {
     return await this.pbService.pb.collection('certificados').getFullList({
       filter: `dni = "${dni}"`,

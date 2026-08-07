@@ -1,0 +1,150 @@
+<h2 mat-dialog-title class="dialog-header">
+  <mat-icon color="primary">file_upload</mat-icon>
+  Importación Masiva de Credenciales
+</h2>
+
+<mat-dialog-content class="dialog-body">
+  <p class="description">
+    Cargue un archivo Excel (<code>.xlsx</code>, <code>.xls</code> o <code>.csv</code>). 
+    El sistema tratará el DNI como texto de 8 dígitos (preservando ceros a la izquierda) y actualizará o creará credenciales.
+  </p>
+
+  <div class="template-section">
+    <button mat-stroked-button color="accent" (click)="downloadTemplate()">
+      <mat-icon>download</mat-icon>
+      Descargar Plantilla de Ejemplo (Excel)
+    </button>
+  </div>
+
+  <!-- Selector Opcional de Oficina / Dirección -->
+  <div class="oficina-selector" style="margin-top: 12px; margin-bottom: 12px;" *ngIf="oficinas().length > 0">
+    <mat-form-field appearance="outline" style="width: 100%;">
+      <mat-label>Asignar Oficina / Dirección a todos los registros (Opcional)</mat-label>
+      <mat-select [value]="selectedOficinaId()" (selectionChange)="selectedOficinaId.set($event.value)">
+        <mat-option value="">-- Ninguna / Usar del Excel si existe --</mat-option>
+        @for (ofic of oficinas(); track ofic.id) {
+          <mat-option [value]="ofic.id">
+            {{ ofic['nombre'] }} {{ ofic['codigo'] ? '(' + ofic['codigo'] + ')' : '' }}
+          </mat-option>
+        }
+      </mat-select>
+      <mat-icon matPrefix>domain</mat-icon>
+    </mat-form-field>
+  </div>
+
+  <!-- Selector Opcional de Resolución / Doc. de Designación -->
+  <div class="resolution-selector" style="margin-bottom: 12px;" *ngIf="documentos().length > 0">
+    <mat-form-field appearance="outline" style="width: 100%;">
+      <mat-label>Asignar Resolución / Doc. de Designación (Opcional)</mat-label>
+      <mat-select [value]="selectedDocumentoId()" (selectionChange)="selectedDocumentoId.set($event.value)">
+        <mat-option value="">-- Ninguna / Usar del Excel si existe --</mat-option>
+        @for (doc of documentos(); track doc.id) {
+          <mat-option [value]="doc.id">
+            {{ doc['numero'] }} ({{ doc['tipo_documento'] || 'DOC' }} - {{ doc['fecha_emision'] | date:'dd/MM/yyyy' }})
+          </mat-option>
+        }
+      </mat-select>
+      <mat-icon matPrefix>description</mat-icon>
+    </mat-form-field>
+  </div>
+
+  <!-- Alerta de Error de Cabeceras -->
+  <div *ngIf="headerError()" class="header-error-alert">
+    <mat-icon class="alert-icon">error</mat-icon>
+    <div class="alert-text">
+      <strong>Error en el Formato de Cabeceras:</strong>
+      <pre>{{ headerError() }}</pre>
+    </div>
+  </div>
+
+  <!-- Alerta de Carga Pausada por Acumulación de Errores -->
+  <div *ngIf="pauseReason()" class="pause-error-alert">
+    <mat-icon class="alert-icon">pause_circle_filled</mat-icon>
+    <div class="alert-text">
+      <strong>Importación Pausada Automáticamente:</strong>
+      <p>{{ pauseReason() }}</p>
+    </div>
+  </div>
+
+  <!-- Zona de Carga / Selección de Archivo -->
+  <div class="drop-zone" [class.importing]="isImporting()">
+    <input 
+      type="file" 
+      #fileInput 
+      (change)="onFileSelected($event)" 
+      accept=".xlsx, .xls, .csv" 
+      style="display: none;" 
+    />
+
+    <div class="drop-content" (click)="fileInput.click()">
+      <mat-icon class="upload-icon">cloud_upload</mat-icon>
+      <h3>Haga clic para seleccionar el archivo Excel</h3>
+      <p>Formatos soportados: .xlsx, .xls, .csv</p>
+      <span *ngIf="selectedFileName()" class="file-badge">
+        <mat-icon>insert_drive_file</mat-icon>
+        {{ selectedFileName() }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Barra de Progreso -->
+  <div *ngIf="isImporting()" class="progress-section">
+    <div class="progress-info">
+      <span>Procesando, verificando y actualizando registros...</span>
+      <strong>{{ importProgress() }}%</strong>
+    </div>
+    <mat-progress-bar mode="determinate" [value]="importProgress()"></mat-progress-bar>
+  </div>
+
+  <!-- Resumen de Resultados de Importación -->
+  <div *ngIf="importResult()" class="result-summary">
+    <div class="result-card created">
+      <mat-icon>add_circle</mat-icon>
+      <div>
+        <strong>{{ importResult()?.created }}</strong>
+        <span>Creadas Nuevas</span>
+      </div>
+    </div>
+
+    <div class="result-card updated">
+      <mat-icon>sync</mat-icon>
+      <div>
+        <strong>{{ importResult()?.updated }}</strong>
+        <span>Actualizadas</span>
+      </div>
+    </div>
+
+    <div class="result-card error" [class.has-errors]="(importResult()?.error || 0) > 0">
+      <mat-icon>warning</mat-icon>
+      <div>
+        <strong>{{ importResult()?.error }}</strong>
+        <span>Con Error / Omitidas</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detalle Desglosado de Errores por Fila -->
+  <div *ngIf="errorLogs().length > 0" class="error-logs-container">
+    <div class="error-logs-header" (click)="toggleErrorDetails()">
+      <div class="title">
+        <mat-icon color="warn">report_problem</mat-icon>
+        <span>Ver detalle de los {{ errorLogs().length }} errores registrados</span>
+      </div>
+      <mat-icon>{{ showErrorDetails() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+
+    <div *ngIf="showErrorDetails()" class="error-logs-list">
+      <div *ngFor="let log of errorLogs()" class="error-log-item">
+        <span class="row-tag">Fila {{ log.row }}</span>
+        <span class="dni-tag">DNI: {{ log.dni }}</span>
+        <span class="reason-text">{{ log.reason }}</span>
+      </div>
+    </div>
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cerrar()" [disabled]="isImporting()">
+    {{ importResult() ? 'Finalizar' : 'Cancelar' }}
+  </button>
+</mat-dialog-actions>

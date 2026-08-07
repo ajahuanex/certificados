@@ -1,27 +1,30 @@
 <div class="fade-in">
   <div class="header-actions compact">
     <div class="titles">
-      <h1>Consulta de Certificados</h1>
-      <p class="subtitle">Ingrese su N° Documento de Identificación para buscar sus certificados</p>
+      <h1>Gestión y Consulta de Certificados</h1>
+      <p class="subtitle">Administración de certificados y constancias registradas en el sistema</p>
     </div>
     <div class="actions" *ngIf="authService.currentUser()?.['perfil'] === 'ADMINISTRADOR'">
-       <button mat-raised-button color="primary" (click)="openModal()">
-         <mat-icon>add</mat-icon>
-         Nuevo Certificado
-       </button>
+      <button mat-raised-button color="primary" (click)="openModal()">
+        <mat-icon>add</mat-icon>
+        Nuevo Certificado
+      </button>
     </div>
   </div>
 
   <mat-card class="search-card mat-elevation-z2">
     <mat-card-content>
       <div class="search-form">
-        <mat-form-field appearance="outline" class="dni-field">
-          <mat-label>Documento de Identidad</mat-label>
-          <input matInput [(ngModel)]="searchDni" (keyup.enter)="onSearch()" placeholder="Ej. 12345678" maxlength="8">
-          <mat-icon matPrefix>badge</mat-icon>
+        <mat-form-field appearance="outline" class="dni-field" style="flex: 1;">
+          <mat-label>Buscar por DNI, Nombres, Actividad o N° Certificado</mat-label>
+          <input matInput [(ngModel)]="filterSearch" (keyup.enter)="onSearch()" placeholder="Ej. 12345678 o RAMON">
+          <button *ngIf="filterSearch()" matSuffix mat-icon-button (click)="limpiarBusqueda()">
+            <mat-icon>close</mat-icon>
+          </button>
+          <mat-icon matPrefix>search</mat-icon>
         </mat-form-field>
-        
-        <button mat-flat-button color="primary" class="search-btn" (click)="onSearch()" [disabled]="isLoading() || searchDni().length < 8">
+
+        <button mat-flat-button color="primary" class="search-btn" (click)="onSearch()" [disabled]="isLoading()">
           <mat-icon>search</mat-icon>
           Buscar
         </button>
@@ -29,83 +32,102 @@
     </mat-card-content>
   </mat-card>
 
-  @if (certificados().length > 0) {
-    <div class="results-container slide-up">
-    @if (certificados()[0]; as first) {
-      <div class="participant-info">
-        PARTICIPANTE: <strong>{{ first['nombre_completo'] || 'USUARIO ENCONTRADO' }}</strong>
-      </div>
-    }
+  <div class="results-container slide-up">
+    <div class="table-container mat-elevation-z2">
+      <table mat-table [dataSource]="certificados()" class="w-full">
 
-      <div class="table-container mat-elevation-z2">
-        <table mat-table [dataSource]="dataSource()" class="w-full">
-          
-          <!-- Index Column -->
-          <ng-container matColumnDef="index">
-            <th mat-header-cell *matHeaderCellDef> # </th>
-            <td mat-cell *matCellDef="let element; let i = index"> {{ i + 1 }} </td>
-          </ng-container>
+        <!-- Index Column -->
+        <ng-container matColumnDef="index">
+          <th mat-header-cell *matHeaderCellDef> # </th>
+          <td mat-cell *matCellDef="let element; let i = index"> {{ (pageIndex() * pageSize()) + i + 1 }} </td>
+        </ng-container>
 
-          <!-- DNI Column -->
-          <ng-container matColumnDef="dni">
-            <th mat-header-cell *matHeaderCellDef> DNI/CE </th>
-            <td mat-cell *matCellDef="let element"> {{ element.dni }} </td>
-          </ng-container>
+        <!-- DNI Column -->
+        <ng-container matColumnDef="dni">
+          <th mat-header-cell *matHeaderCellDef> DNI/CE </th>
+          <td mat-cell *matCellDef="let element">
+            <span style="font-family: monospace; font-weight: 600;">{{ element.dni }}</span>
+          </td>
+        </ng-container>
 
-          <!-- Actividad Column -->
-          <ng-container matColumnDef="actividad">
-            <th mat-header-cell *matHeaderCellDef> Actividad </th>
-            <td mat-cell *matCellDef="let element"> {{ element.expand?.evento?.nombre || element.actividad || 'N/A' }} </td>
-          </ng-container>
+        <!-- Nombre Completo Column -->
+        <ng-container matColumnDef="nombre_completo">
+          <th mat-header-cell *matHeaderCellDef> Nombres y Apellidos </th>
+          <td mat-cell *matCellDef="let element">
+            <strong>{{ element.nombre_completo || '-' }}</strong>
+          </td>
+        </ng-container>
 
-          <!-- Fecha Column -->
-          <ng-container matColumnDef="fecha">
-            <th mat-header-cell *matHeaderCellDef> Fecha </th>
-            <td mat-cell *matCellDef="let element"> {{ (element.expand?.evento?.fecha_evento || element.fecha) | date:'dd/MM/yyyy' }} </td>
-          </ng-container>
+        <!-- Actividad Column -->
+        <ng-container matColumnDef="actividad">
+          <th mat-header-cell *matHeaderCellDef> Actividad / Curso </th>
+          <td mat-cell *matCellDef="let element">
+            {{ element.expand?.evento?.nombre || element.actividad || 'N/A' }}
+          </td>
+        </ng-container>
 
-          <!-- Certificado Column -->
-          <ng-container matColumnDef="numero">
-            <th mat-header-cell *matHeaderCellDef> Certificados </th>
-            <td mat-cell *matCellDef="let element"> {{ element.numero }} </td>
-          </ng-container>
+        <!-- Fecha Column -->
+        <ng-container matColumnDef="fecha">
+          <th mat-header-cell *matHeaderCellDef> Fecha </th>
+          <td mat-cell *matCellDef="let element">
+            {{ (element.expand?.evento?.fecha_evento || element.fecha) | date:'dd/MM/yyyy' }}
+          </td>
+        </ng-container>
 
-          <!-- Acciones Column -->
-          <ng-container matColumnDef="acciones">
-            <th mat-header-cell *matHeaderCellDef> Acciones </th>
-            <td mat-cell *matCellDef="let element">
-              <div class="row-actions">
-                <button mat-button color="warn" (click)="downloadPdf(element)" class="download-btn" [matTooltip]="'Descargar PDF'">
-                  <mat-icon>picture_as_pdf</mat-icon>
-                  PDF
+        <!-- Certificado Column -->
+        <ng-container matColumnDef="numero">
+          <th mat-header-cell *matHeaderCellDef> N° Certificado </th>
+          <td mat-cell *matCellDef="let element">
+            <span style="font-weight: 700; color: var(--primary-color);">{{ element.numero }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Acciones Column -->
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef> Acciones </th>
+          <td mat-cell *matCellDef="let element">
+            <div class="row-actions">
+              <button mat-stroked-button color="primary" (click)="downloadPdf(element)" class="download-btn" [matTooltip]="'Descargar / Ver Documento'">
+                <mat-icon>picture_as_pdf</mat-icon>
+                PDF
+              </button>
+
+              @if (authService.currentUser()?.['perfil'] === 'ADMINISTRADOR') {
+                <button mat-icon-button color="accent" (click)="openModal(element)" matTooltip="Editar">
+                  <mat-icon>edit</mat-icon>
                 </button>
-                
-                @if (authService.currentUser()?.['perfil'] === 'ADMINISTRADOR') {
-                  <button mat-icon-button color="primary" (click)="openModal(element)" matTooltip="Editar">
-                    <mat-icon>edit</mat-icon>
-                  </button>
-                  <button mat-icon-button color="warn" (click)="deleteCertificado(element.id)" matTooltip="Eliminar">
-                    <mat-icon>delete</mat-icon>
-                  </button>
-                }
-              </div>
-            </td>
-          </ng-container>
+                <button mat-icon-button color="warn" (click)="deleteCertificado(element.id)" matTooltip="Eliminar">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
+            </div>
+          </td>
+        </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row-hover"></tr>
-        </table>
-      </div>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row-hover"></tr>
+      </table>
+
+      @if (certificados().length === 0 && !isLoading()) {
+        <div class="no-results" style="padding: 32px; text-align: center;">
+          <mat-icon style="font-size: 40px; width: 40px; height: 40px; color: var(--text-secondary);">sentiment_dissatisfied</mat-icon>
+          <p style="margin-top: 8px; color: var(--text-secondary);">No se encontraron certificados registrados.</p>
+        </div>
+      }
+
+      <mat-paginator 
+        [length]="totalItems()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 15, 25, 50]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons>
+      </mat-paginator>
     </div>
-  } @else if (searchDni().length === 8 && !isLoading()) {
-     <div class="no-results" *ngIf="searchDni()">
-        <p>No se encontraron certificados para el DNI ingresado.</p>
-     </div>
-  }
+  </div>
 
   @if (isLoading()) {
     <div class="loading-overlay">
-       <span>Buscando certificados...</span>
+      <span>Buscando certificados...</span>
     </div>
   }
 </div>

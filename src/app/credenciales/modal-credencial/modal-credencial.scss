@@ -93,3 +93,15 @@
   padding: 16px 24px;
   gap: 12px;
 }
+
+/* Custom styles for office select to ensure proper contrast */
+:host {
+  .mat-select-trigger, .mat-select-value, .mat-select-panel {
+    color: var(--text-primary) !important;
+    background: var(--surface) !important;
+  }
+  .mat-option {
+    color: var(--text-primary) !important;
+  }
+}
+

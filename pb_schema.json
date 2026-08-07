@@ -61,6 +61,46 @@
        "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
     },
     {
+      "id": "documentos_designacion_coll",
+      "name": "documentos_designacion",
+      "type": "base",
+      "schema": [
+        { "name": "numero", "type": "text", "required": true },
+        { "name": "tipo_documento", "type": "select", "required": true, "options": { "values": ["RESOLUCION", "OFICIO", "CONTRATO", "MEMORANDUM", "OTRO"], "maxSelect": 1 } },
+        { "name": "fecha_emision", "type": "date", "required": true },
+        { "name": "asunto", "type": "text" },
+        { "name": "archivo", "type": "file", "options": { "maxSelect": 1, "maxSize": 10485760, "mimeTypes": ["application/pdf", "image/jpeg", "image/png"] } },
+        { "name": "estado", "type": "select", "options": { "values": ["VIGENTE", "FINALIZADO", "ANULADO"], "maxSelect": 1 } }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_doc_numero ON documentos_designacion (numero)"
+      ],
+      "listRule": "",
+      "viewRule": "",
+      "createRule": "@request.auth.id != ''",
+      "updateRule": "@request.auth.id != ''",
+      "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
+    },
+    {
+      "id": "oficinas_coll",
+      "name": "oficinas",
+      "type": "base",
+      "schema": [
+        { "name": "nombre", "type": "text", "required": true, "unique": true },
+        { "name": "codigo", "type": "text" },
+        { "name": "descripcion", "type": "text" },
+        { "name": "estado", "type": "select", "options": { "values": ["ACTIVO", "INACTIVO"], "maxSelect": 1 } }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_oficina_nombre ON oficinas (nombre)"
+      ],
+      "listRule": "",
+      "viewRule": "",
+      "createRule": "@request.auth.id != ''",
+      "updateRule": "@request.auth.id != ''",
+      "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
+    },
+    {
       "id": "credenciales_coll",
       "name": "credenciales",
       "type": "base",
@@ -71,12 +111,14 @@
         { "name": "periodo", "type": "text", "required": true },
         { "name": "celular", "type": "text" },
         { "name": "direccion", "type": "text" },
-        { "name": "codigo_uuid", "type": "text", "required": true, "unique": true },
+        { "name": "codigo_uuid", "type": "text", "required": true },
         { "name": "foto", "type": "file", "options": { "maxSelect": 1, "maxSize": 5242880, "mimeTypes": ["image/jpeg", "image/png", "image/webp"] } },
         { "name": "estado", "type": "select", "options": { "values": ["VIGENTE", "EXPIRADO", "SUSPENDIDO", "INACTIVO"], "maxSelect": 1 } },
         { "name": "fecha_emision", "type": "date" },
         { "name": "fecha_vencimiento", "type": "date" },
-        { "name": "observaciones", "type": "text" }
+        { "name": "observaciones", "type": "text" },
+        { "name": "documento_designacion", "type": "relation", "options": { "collectionId": "documentos_designacion_coll", "cascadeDelete": false, "minSelect": 0, "maxSelect": 1 } },
+        { "name": "oficina", "type": "relation", "options": { "collectionId": "oficinas_coll", "cascadeDelete": false, "minSelect": 0, "maxSelect": 1 } }
       ],
       "indexes": [
         "CREATE INDEX idx_credencial_dni ON credenciales (dni)",
@@ -84,8 +126,8 @@
       ],
       "listRule": "",
       "viewRule": "",
-      "createRule": "@request.auth.perfil = 'ADMINISTRADOR' || @request.auth.perfil = 'OPERADOR'",
-      "updateRule": "@request.auth.perfil = 'ADMINISTRADOR' || @request.auth.perfil = 'OPERADOR'",
+      "createRule": "@request.auth.id != ''",
+      "updateRule": "@request.auth.id != ''",
       "deleteRule": "@request.auth.perfil = 'ADMINISTRADOR'"
     }
   ]

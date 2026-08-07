@@ -1,32 +1,33 @@
 <div class="public-credencial-container">
-  <header class="public-header">
-    <div class="header-content">
-      <div class="header-left">
-        <a routerLink="/" class="back-link">
-          <mat-icon>arrow_back</mat-icon>
-          <span>Inicio</span>
-        </a>
-      </div>
-      <div class="logos">
-        <img src="/logo-drtcp.svg" alt="DRTC Puno" class="logo-main" />
-      </div>
-      <div class="header-actions">
-        <a class="verify-icon-btn" href="https://apps.firmaperu.gob.pe/web/validador.xhtml" target="_blank" rel="noopener noreferrer" title="Verificación de Firma Digital">
-          <mat-icon>verified</mat-icon>
-          <span class="icon-label">Firma Perú</span>
-        </a>
-      </div>
+  <!-- BOTÓN FLOTANTE DE REGRESO (ESQUINA SUPERIOR IZQUIERDA) -->
+  <a routerLink="/" class="floating-back-btn no-print" title="Volver al Inicio">
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+
+  <!-- BOTÓN FLOTANTE DE AUTENTICACIÓN VERIFICADOR (ESQUINA SUPERIOR DERECHA) -->
+  <div class="floating-auth-container no-print">
+    <button *ngIf="!isLoggedIn()" class="floating-login-btn" (click)="openLoginModal()" matTooltip="Iniciar Sesión como Verificador para desbloquear la foto">
+      <mat-icon>lock</mat-icon>
+      <span class="btn-text">Verificador</span>
+    </button>
+
+    <div *ngIf="isLoggedIn()" class="floating-user-badge">
+      <mat-icon class="badge-icon">verified_user</mat-icon>
+      <span class="user-name">{{ currentUser()?.nombres || currentUser()?.nombre || 'Verificador' }}</span>
+      <button mat-icon-button class="btn-logout" (click)="logoutVerificador()" matTooltip="Cerrar Sesión">
+        <mat-icon>logout</mat-icon>
+      </button>
     </div>
-  </header>
+  </div>
 
   <main class="main-content">
     @if (isLoading()) {
-      <div class="loading-state fade-in">
+      <div class="loading-state fade-in no-print">
         <mat-spinner diameter="50"></mat-spinner>
         <p>Verificando credencial de identificación...</p>
       </div>
     } @else if (errorMsg()) {
-      <div class="error-card fade-in">
+      <div class="error-card fade-in no-print">
         <div class="error-icon">
           <mat-icon>gpp_bad</mat-icon>
         </div>
@@ -38,9 +39,10 @@
         </a>
       </div>
     } @else if (credencial(); as cred) {
-      <div class="verification-dashboard fade-in">
+      <!-- DASHBOARD UNIFICADO Y RESPONSIVE EN PANTALLA -->
+      <div class="verification-dashboard fade-in no-print">
         
-        <!-- Insignia de Verificación Oficial -->
+        <!-- Insignia de Estado -->
         <div class="verification-banner" [ngClass]="cred['estado'] || 'VIGENTE'">
           <div class="badge-status">
             <mat-icon *ngIf="cred['estado'] === 'VIGENTE' || !cred['estado']">verified</mat-icon>
@@ -53,125 +55,234 @@
           </div>
         </div>
 
-        <div class="dashboard-grid">
-          
-          <!-- Vista Fotocheck / Credencial Oficial -->
-          <div class="fotocheck-card print-target">
-            <div class="badge-header">
-              <img src="/logo-drtcp.svg" alt="DRTC Puno" class="badge-logo" />
-              <div class="badge-header-titles">
-                <span class="gob-title">GOBIERNO REGIONAL PUNO</span>
-                <span class="drtc-title">DIRECCIÓN REGIONAL DE TRANSPORTES Y COMUNICACIONES</span>
+        <!-- TARJETA EJECUTIVA DE VALIDACIÓN INSTITUCIONAL -->
+        <div class="executive-card">
+          <!-- Cabecera de la Tarjeta -->
+          <div class="card-header">
+            <div class="header-branding">
+              <img src="/logo-drtcp.svg" alt="DRTC Puno" class="card-logo" />
+              <div class="branding-text">
+                <h2>GOBIERNO REGIONAL PUNO</h2>
+                <h3>DIRECCIÓN REGIONAL DE TRANSPORTES Y COMUNICACIONES</h3>
               </div>
             </div>
+            <div class="card-badge-tag" [ngClass]="cred['estado'] || 'VIGENTE'">
+              {{ cred['estado'] || 'VIGENTE' }}
+            </div>
+          </div>
 
-            <div class="badge-body">
-              <div class="photo-wrapper">
-                <img [src]="getFotoUrl()" alt="Foto Titular" class="person-photo" (error)="onPhotoError($event)" />
-                <div class="photo-border"></div>
+          <!-- Perfil del Titular (Foto + Nombre + Cargo) -->
+          <div class="profile-hero">
+            <div class="photo-container">
+              <div class="photo-frame">
+                <img [src]="getFotoUrl()" alt="Foto Titular" class="holder-photo" (error)="onPhotoError($event)" />
               </div>
-
-              <div class="person-details">
-                <h3 class="person-name">{{ cred['nombre_apellidos'] }}</h3>
-                <div class="cargo-tag">{{ cred['cargo'] }}</div>
-              </div>
+              <button *ngIf="!isLoggedIn()" class="photo-locked-btn" (click)="openLoginModal()">
+                <mat-icon>lock</mat-icon>
+                <span>Ver Foto</span>
+              </button>
             </div>
 
-            <div class="badge-meta-grid">
-              <div class="meta-item">
-                <span class="meta-label">DNI / DOC.</span>
-                <span class="meta-value">{{ cred['dni'] }}</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">PERIODO</span>
-                <span class="meta-value highlight">{{ cred['periodo'] }}</span>
-              </div>
-              <div class="meta-item" *ngIf="cred['celular']">
-                <span class="meta-label">N° CELULAR</span>
-                <span class="meta-value">{{ cred['celular'] }}</span>
-              </div>
-              <div class="meta-item" *ngIf="cred['direccion']">
-                <span class="meta-label">DIRECCIÓN</span>
-                <span class="meta-value">{{ cred['direccion'] }}</span>
-              </div>
-            </div>
-
-            <div class="badge-footer">
-              <div class="qr-container" *ngIf="qrDataUrl()">
-                <img [src]="qrDataUrl()" alt="Código QR de Verificación" class="qr-img" />
-              </div>
-              <div class="footer-seal">
-                <span class="code-uuid">UUID: {{ cred['codigo_uuid'] || cred.id }}</span>
-                <span class="sec-text">DOCUMENTO IDENTIFICATORIO OFICIAL</span>
+            <div class="holder-info">
+              <h1 class="holder-name">{{ cred['nombre_apellidos'] }}</h1>
+              <div class="holder-cargo">
+                <mat-icon>badge</mat-icon>
+                <span>{{ cred['cargo'] }}</span>
               </div>
             </div>
           </div>
 
-          <!-- Panel Lateral de Información y Acciones -->
-          <div class="info-panel">
-            <div class="panel-card">
-              <div class="card-title">
-                <mat-icon>shield</mat-icon>
-                <h3>Datos de Validación Institucional</h3>
-              </div>
+          <!-- Grilla de Datos Institucionales -->
+          <div class="details-grid">
+            <div class="detail-box">
+              <span class="box-label">DNI / DOCUMENTO</span>
+              <span class="box-val bold">{{ cred['dni'] }}</span>
+            </div>
 
-              <div class="data-list">
-                <div class="data-row">
-                  <span class="label">Titular de la Credencial:</span>
-                  <span class="val strong">{{ cred['nombre_apellidos'] }}</span>
-                </div>
-                <div class="data-row">
-                  <span class="label">DNI:</span>
-                  <span class="val">{{ cred['dni'] }}</span>
-                </div>
-                <div class="data-row">
-                  <span class="label">Cargo Institucional:</span>
-                  <span class="val">{{ cred['cargo'] }}</span>
-                </div>
-                <div class="data-row">
-                  <span class="label">Periodo Habilitado:</span>
-                  <span class="val badge-periodo">{{ cred['periodo'] }}</span>
-                </div>
-                <div class="data-row" *ngIf="cred['celular']">
-                  <span class="label">Teléfono de Contacto:</span>
-                  <span class="val">{{ cred['celular'] }}</span>
-                </div>
-                <div class="data-row" *ngIf="cred['direccion']">
-                  <span class="label">Dirección Institucional / Domicilio:</span>
-                  <span class="val">{{ cred['direccion'] }}</span>
-                </div>
-                <div class="data-row">
-                  <span class="label">URL de Verificación Directa:</span>
-                  <span class="val url-text">{{ getVerificationUrl() }}</span>
-                </div>
-              </div>
+            <div class="detail-box">
+              <span class="box-label">PERIODO HABILITADO</span>
+              <span class="box-val highlight">{{ cred['periodo'] }}</span>
+            </div>
 
-              <div class="action-buttons">
-                <button mat-raised-button color="primary" class="btn-action" (click)="imprimir()">
-                  <mat-icon>print</mat-icon>
-                  Imprimir Credencial / Fotocheck
-                </button>
+            <div class="detail-box" *ngIf="isLoggedIn() && cred['celular']">
+              <span class="box-label">TELÉFONO DE CONTACTO</span>
+              <span class="box-val">{{ cred['celular'] }}</span>
+            </div>
 
-                <a mat-stroked-button class="btn-action" href="https://apps.firmaperu.gob.pe/web/validador.xhtml" target="_blank" rel="noopener noreferrer">
-                  <mat-icon>verified_user</mat-icon>
-                  Verificar con Firma Perú
-                </a>
+            <div class="detail-box" *ngIf="cred['direccion']">
+              <span class="box-label">DIRECCIÓN INSTITUCIONAL / DOMICILIO</span>
+              <span class="box-val">{{ cred['direccion'] }}</span>
+            </div>
+
+            <div class="detail-box full-width" *ngIf="cred.expand?.['oficina'] as ofic">
+              <span class="box-label">OFICINA / DIRECCIÓN INSTITUCIONAL</span>
+              <span class="box-val highlight">{{ ofic['nombre'] }} {{ ofic['codigo'] ? '(' + ofic['codigo'] + ')' : '' }}</span>
+            </div>
+
+            <div class="detail-box full-width" *ngIf="getExpandedDocumento() as doc">
+              <span class="box-label">RESOLUCIÓN / DOCUMENTO DE DESIGNACIÓN AL CARGO</span>
+              <div class="doc-download-row" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 4px;">
+                <span class="box-val highlight">{{ doc['numero'] }} ({{ doc['tipo_documento'] || 'RESOLUCION' }})</span>
+                
+                @if (isLoggedIn()) {
+                  @if (doc['archivo']) {
+                    <button mat-flat-button color="primary" (click)="descargarDocumento(doc)" class="btn-download-doc" matTooltip="Descargar Resolución / PDF de Designación">
+                      <mat-icon>picture_as_pdf</mat-icon>
+                      <span>Descargar PDF</span>
+                    </button>
+                  } @else {
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);">(Sin PDF adjunto)</span>
+                  }
+                } @else {
+                  <button type="button" class="btn-lock-doc" (click)="openLoginModal()" style="display: inline-flex; align-items: center; background: rgba(56, 189, 248, 0.12); color: var(--primary-color); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">
+                    <mat-icon style="font-size: 14px; width: 14px; height: 14px; margin-right: 4px;">lock</mat-icon>
+                    <span>Verificador: Descargar PDF</span>
+                  </button>
+                }
               </div>
             </div>
 
-            <div class="notice-card">
-              <mat-icon class="notice-icon">info</mat-icon>
-              <p>Esta credencial digital ha sido emitida por la Dirección Regional de Transportes y Comunicaciones de Puno. Su autenticidad está garantizada mediante el código QR único almacenado en el sistema oficial.</p>
+            <div class="detail-box full-width">
+              <span class="box-label">CÓDIGO ÚNICO DE VERIFICACIÓN (UUID)</span>
+              <span class="box-val monospace">{{ cred['codigo_uuid'] || cred.id }}</span>
             </div>
           </div>
 
+          <!-- Sección QR, Descarga y Botón Estilizado de Impresión -->
+          <div class="verification-footer">
+            <div class="qr-block" *ngIf="qrDataUrl()">
+              <div class="qr-wrapper">
+                <img [src]="qrDataUrl()" alt="Código QR de Verificación" class="qr-code-img" />
+              </div>
+
+              <div class="qr-text">
+                <div class="qr-title-row">
+                  <strong>Código QR Oficial</strong>
+                  <button mat-icon-button class="btn-qr-download" (click)="descargarQr()" matTooltip="Descargar Imagen QR (PNG)">
+                    <mat-icon>download</mat-icon>
+                  </button>
+                </div>
+                <span>Escanee para verificar la autenticidad en tiempo real en la plataforma del Gobierno Regional Puno.</span>
+              </div>
+            </div>
+
+            <div class="actions-block">
+              <button mat-flat-button class="btn-print-custom" (click)="imprimir()">
+                <mat-icon>print</mat-icon>
+                <span>{{ isLoggedIn() ? 'Imprimir Constancia Completa A4' : 'Imprimir Constancia Pública A4' }}</span>
+              </button>
+            </div>
+          </div>
         </div>
 
+        <div class="notice-card">
+          <mat-icon class="notice-icon">info</mat-icon>
+          <p>Esta credencial digital ha sido emitida por la Dirección Regional de Transportes y Comunicaciones de Puno. Su autenticidad está garantizada mediante el código QR único almacenado en el sistema oficial.</p>
+        </div>
+      </div>
+
+      <!-- FORMATO HOJA A4 EXACTAMENTE 1 HOJA PARA IMPRESIÓN OFICIAL -->
+      <div class="print-a4-sheet">
+        <div class="a4-header">
+          <div class="a4-logo-group">
+            <img src="/logo-drtcp.svg" alt="DRTC Puno" class="a4-logo" />
+            <div class="a4-titles">
+              <h2>GOBIERNO REGIONAL PUNO</h2>
+              <h3>DIRECCIÓN REGIONAL DE TRANSPORTES Y COMUNICACIONES</h3>
+              <p>{{ cred.expand?.['oficina']?.['nombre'] || 'SISTEMA DE GESTIÓN Y VERIFICACIÓN DE CREDENCIALES' }}</p>
+            </div>
+          </div>
+
+          <div class="a4-qr-corner" *ngIf="qrDataUrl()">
+            <img [src]="qrDataUrl()" alt="QR Verificación" class="a4-qr-img" />
+            <span class="a4-qr-label">VERIFICACIÓN QR</span>
+          </div>
+        </div>
+
+        <hr class="a4-divider" />
+
+        <div class="a4-document-title">
+          <h1>{{ isLoggedIn() ? 'CONSTANCIA DE VERIFICACIÓN DIGITAL DE CREDENCIAL INSTITUCIONAL (REPORTE COMPLETO)' : 'CONSTANCIA DE VERIFICACIÓN DIGITAL PÚBLICA DE CREDENCIAL INSTITUCIONAL' }}</h1>
+          <p class="a4-subtitle">{{ isLoggedIn() ? 'SISTEMA OFICIAL DE VALIDACIÓN DE CREDENCIALES - NIVEL VERIFICADOR AUTORIZADO' : 'SISTEMA OFICIAL DE VALIDACIÓN PÚBLICA DE CREDENCIALES DE IDENTIFICACIÓN' }}</p>
+        </div>
+
+        <div class="a4-status-box" [ngClass]="cred['estado'] || 'VIGENTE'">
+          <span>ESTADO EN EL SISTEMA: <strong>CREDENCIAL {{ cred['estado'] || 'VIGENTE' }}</strong></span>
+        </div>
+
+        <div class="a4-section-title">
+          <span>{{ isLoggedIn() ? 'DATOS COMPLETOS DEL TITULAR Y VALIDACIÓN INSTITUCIONAL' : 'DATOS BÁSICOS DE VERIFICACIÓN PÚBLICA' }}</span>
+        </div>
+
+        <table class="a4-data-table">
+          <tr>
+            <td class="tbl-label">Nombres y Apellidos:</td>
+            <td class="tbl-value highlight">{{ cred['nombre_apellidos'] }}</td>
+          </tr>
+          <tr>
+            <td class="tbl-label">N° Documento de Identidad (DNI):</td>
+            <td class="tbl-value">{{ cred['dni'] }}</td>
+          </tr>
+          <tr>
+            <td class="tbl-label">Cargo Institucional / Puesto:</td>
+            <td class="tbl-value">{{ cred['cargo'] }}</td>
+          </tr>
+          <tr>
+            <td class="tbl-label">Periodo Habilitado:</td>
+            <td class="tbl-value">{{ cred['periodo'] }}</td>
+          </tr>
+          <tr *ngIf="isLoggedIn() && cred['celular']">
+            <td class="tbl-label">Teléfono de Contacto:</td>
+            <td class="tbl-value">{{ cred['celular'] }}</td>
+          </tr>
+          <tr *ngIf="cred['direccion']">
+            <td class="tbl-label">Dirección Institucional / Domicilio:</td>
+            <td class="tbl-value">{{ cred['direccion'] }}</td>
+          </tr>
+          <tr *ngIf="cred.expand?.['oficina'] as ofic">
+            <td class="tbl-label">Oficina / Dirección Institucional:</td>
+            <td class="tbl-value highlight">{{ ofic['nombre'] }}</td>
+          </tr>
+          <tr *ngIf="cred.expand?.['documento_designacion'] as doc">
+            <td class="tbl-label">Resolución / Documento Designación:</td>
+            <td class="tbl-value highlight">{{ doc['numero'] }}</td>
+          </tr>
+          <tr>
+            <td class="tbl-label">Código Único UUID:</td>
+            <td class="tbl-value monospace">{{ cred['codigo_uuid'] || cred.id }}</td>
+          </tr>
+          <tr>
+            <td class="tbl-label">Fecha de Verificación:</td>
+            <td class="tbl-value">{{ consultaFecha() }}</td>
+          </tr>
+          <tr>
+            <td class="tbl-label">URL de Validación Digital:</td>
+            <td class="tbl-value monospace url">{{ getVerificationUrl() }}</td>
+          </tr>
+          <tr *ngIf="!isLoggedIn()">
+            <td class="tbl-label">Nivel de Consulta:</td>
+            <td class="tbl-value" style="color: #d97706; font-weight: 700;">Verificación Pública Básica (Para acceder al reporte completo y datos de contacto, inicie sesión como verificador).</td>
+          </tr>
+        </table>
+
+        <div class="a4-footer-notice">
+          <p>
+            <strong>NOTA OFICIAL:</strong> La presente constancia certifica que los datos institucionales expuestos corresponden al registro oficial de la Dirección Regional de Transportes y Comunicaciones de Puno. {{ isLoggedIn() ? 'Este reporte detallado incluye información completa verificada por usuario autorizado.' : 'Este reporte contiene únicamente la información básica de acceso público. Para obtener una constancia completa con datos de contacto, se requiere autenticación de verificador.' }}
+          </p>
+        </div>
+
+        <div class="a4-signatures">
+          <div class="sig-line">
+            <div class="line"></div>
+            <p>Dirección Regional de Transportes y Comunicaciones - Puno</p>
+            <small>Sistema de Verificación Digital</small>
+          </div>
+        </div>
       </div>
     }
   </main>
 
-  <footer class="public-footer">
+  <footer class="public-footer no-print">
     <p>&copy; 2026 Gobierno Regional Puno - Dirección Regional de Transportes y Comunicaciones</p>
   </footer>
 </div>

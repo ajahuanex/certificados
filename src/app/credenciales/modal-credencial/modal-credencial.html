@@ -21,7 +21,12 @@
           <span>{{ photoPreview() ? 'Cambiar Foto' : 'Subir Foto' }}</span>
         </label>
         <input type="file" id="fotoInput" accept="image/png, image/jpeg, image/webp" (change)="onFileSelected($event)" hidden />
-        <small class="file-hint">JPG, PNG o WEBP (Máx. 5MB)</small>
+        <small class="file-hint">
+          JPG, PNG o WEBP (Límite: {{ configService.maxFileUploadMB() }} MB)
+          <strong *ngIf="selectedFileSize()" style="color: #0284c7; display: block; margin-top: 2px;">
+            Peso: {{ selectedFileSize() }}
+          </strong>
+        </small>
       </div>
     </div>
 
@@ -77,6 +82,33 @@
         </mat-select>
         <mat-icon matPrefix>verified</mat-icon>
       </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Oficina / Dirección Institucional (Opcional)</mat-label>
+        <mat-select formControlName="oficina">
+          <mat-option value="">-- Sin oficina específica / Dirección General --</mat-option>
+          @for (ofic of oficinas(); track ofic.id) {
+            <mat-option [value]="ofic.id">
+              {{ ofic['nombre'] }} {{ ofic['codigo'] ? '(' + ofic['codigo'] + ')' : '' }}
+            </mat-option>
+          }
+        </mat-select>
+        <mat-icon matPrefix>domain</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Resolución / Documento de Designación al Cargo</mat-label>
+        <mat-select formControlName="documento_designacion">
+          <mat-option value="">-- Ninguno / Sin documento asignado --</mat-option>
+          @for (doc of documentos(); track doc.id) {
+            <mat-option [value]="doc.id">
+              {{ doc['numero'] }} ({{ doc['tipo_documento'] || 'DOC' }} - {{ doc['fecha_emision'] | date:'dd/MM/yyyy' }})
+            </mat-option>
+          }
+        </mat-select>
+        <mat-icon matPrefix>description</mat-icon>
+        <mat-error *ngIf="form.get('documento_designacion')?.hasError('required')">Debe seleccionar un documento</mat-error>
+      </mat-form-field>
     </div>
 
   </form>
@@ -86,6 +118,6 @@
   <button mat-button mat-dialog-close [disabled]="isLoading()">Cancelar</button>
   <button mat-raised-button color="primary" (click)="onSubmit()" [disabled]="isLoading()">
     <mat-icon *ngIf="!isLoading()">save</mat-icon>
-    <span>{{ isLoading() ? 'Guardando...' : 'Guardar Credencial' }}</span>
+    <span>{{ isLoading() ? 'Guardando...' : 'Guardar' }}</span>
   </button>
 </mat-dialog-actions>

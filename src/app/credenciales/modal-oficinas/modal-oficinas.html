@@ -1,0 +1,128 @@
+<div class="modal-oficinas-container">
+  <div class="modal-header">
+    <div class="title-group">
+      <mat-icon color="primary">domain</mat-icon>
+      <h2>Gestión de Oficinas y Direcciones</h2>
+    </div>
+
+    <div class="header-btns">
+      <button mat-flat-button color="primary" (click)="toggleForm()">
+        <mat-icon>{{ showForm() ? 'list' : 'add' }}</mat-icon>
+        <span>{{ showForm() ? 'Ver Lista' : 'Nueva Oficina' }}</span>
+      </button>
+      <button mat-icon-button mat-dialog-close matTooltip="Cerrar">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-body">
+    <!-- FORMULARIO DE CREACIÓN / EDICIÓN -->
+    @if (showForm()) {
+      <form [formGroup]="form" (ngSubmit)="guardar()" class="ofic-form fade-in">
+        <h3>{{ editingId() ? 'Editar Oficina / Dirección' : 'Registrar Nueva Oficina' }}</h3>
+        
+        <div class="form-grid">
+          <mat-form-field appearance="outline" class="w-full">
+            <mat-label>Nombre de la Oficina / Dirección / Sub Dirección</mat-label>
+            <input matInput formControlName="nombre" placeholder="Ej. Sub Dirección de Transporte Terrestre" />
+            <mat-error *ngIf="form.get('nombre')?.hasError('required')">El nombre es obligatorio</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Código / Sigla</mat-label>
+            <input matInput formControlName="codigo" placeholder="Ej. SDTT" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Estado</mat-label>
+            <mat-select formControlName="estado">
+              <mat-option value="ACTIVO">ACTIVO</mat-option>
+              <mat-option value="INACTIVO">INACTIVO</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline" class="w-full">
+          <mat-label>Descripción / Detalles adicionales (Opcional)</mat-label>
+          <textarea matInput formControlName="descripcion" rows="2" placeholder="Ej. Oficina encargada de autorizaciones e inspecciones"></textarea>
+        </mat-form-field>
+
+        <div class="form-actions">
+          <button type="button" mat-button (click)="toggleForm()">Cancelar</button>
+          <button type="submit" mat-flat-button color="primary" [disabled]="form.invalid || isSaving()">
+            <mat-icon>save</mat-icon>
+            Guardar Oficina
+          </button>
+        </div>
+      </form>
+    } @else {
+      <!-- TABLA DE OFICINAS -->
+      @if (isLoading()) {
+        <div class="loading-state">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Cargando oficinas institucionales...</p>
+        </div>
+      } @else {
+        <div class="table-container">
+          <table mat-table [dataSource]="oficinas()" class="w-full">
+            
+            <ng-container matColumnDef="codigo">
+              <th mat-header-cell *matHeaderCellDef>Código</th>
+              <td mat-cell *matCellDef="let ofic">
+                <span class="code-chip">{{ ofic['codigo'] || 'S/C' }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="nombre">
+              <th mat-header-cell *matHeaderCellDef>Nombre de Oficina / Dirección</th>
+              <td mat-cell *matCellDef="let ofic">
+                <strong class="ofic-name-text">{{ ofic['nombre'] }}</strong>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="descripcion">
+              <th mat-header-cell *matHeaderCellDef>Descripción</th>
+              <td mat-cell *matCellDef="let ofic">
+                <span class="desc-text">{{ ofic['descripcion'] || '-' }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="estado">
+              <th mat-header-cell *matHeaderCellDef>Estado</th>
+              <td mat-cell *matCellDef="let ofic">
+                <span class="status-chip" [ngClass]="ofic['estado'] || 'ACTIVO'">
+                  {{ ofic['estado'] || 'ACTIVO' }}
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="acciones">
+              <th mat-header-cell *matHeaderCellDef>Acciones</th>
+              <td mat-cell *matCellDef="let ofic">
+                <div class="row-actions">
+                  <button mat-icon-button color="primary" (click)="toggleForm(ofic)" matTooltip="Editar">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button color="warn" (click)="eliminar(ofic)" matTooltip="Eliminar">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row-hover"></tr>
+          </table>
+
+          @if (oficinas().length === 0) {
+            <div class="empty-docs">
+              <mat-icon>domain</mat-icon>
+              <p>No hay oficinas registadas.</p>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

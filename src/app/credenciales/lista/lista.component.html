@@ -8,10 +8,32 @@
       <p>Emisión y administración de credenciales institucionales con código QR de verificación.</p>
     </div>
 
-    <button mat-raised-button color="primary" class="btn-nueva" (click)="openModal()">
-      <mat-icon>add</mat-icon>
-      Nueva Credencial
-    </button>
+    <div class="header-actions">
+      <button mat-stroked-button color="primary" (click)="openOficinasModal()" matTooltip="Gestionar Oficinas y Direcciones Institucionales">
+        <mat-icon>domain</mat-icon>
+        Oficinas
+      </button>
+
+      <button mat-stroked-button color="primary" (click)="openDocumentosModal()" matTooltip="Gestionar Resoluciones y Documentos de Designación">
+        <mat-icon>description</mat-icon>
+        Resoluciones
+      </button>
+
+      <button mat-stroked-button color="primary" (click)="openImportModal()" matTooltip="Importar masivamente desde Excel">
+        <mat-icon>file_upload</mat-icon>
+        Importar
+      </button>
+
+      <button mat-stroked-button color="accent" (click)="exportarExcel()" matTooltip="Exportar credenciales a Excel">
+        <mat-icon>file_download</mat-icon>
+        Exportar
+      </button>
+
+      <button mat-raised-button color="primary" class="btn-nueva" (click)="openModal()">
+        <mat-icon>add</mat-icon>
+        Nueva
+      </button>
+    </div>
   </div>
 
   <div class="filter-card mat-elevation-z2">
@@ -31,9 +53,43 @@
     </div>
   </div>
 
+  <!-- Floating Bulk Action Bar -->
+  <div *ngIf="selection.selected.length > 0" class="bulk-action-bar fade-in">
+    <div class="bulk-info">
+      <mat-icon color="primary">check_box</mat-icon>
+      <span><strong>{{ selection.selected.length }}</strong> trabajador(es) seleccionado(s)</span>
+    </div>
+    <div class="bulk-actions">
+      <button mat-raised-button color="accent" (click)="openAsignacionMasivaModal()">
+        <mat-icon>assignment_turned_in</mat-icon>
+        Asignar Masivo
+      </button>
+      <button mat-stroked-button (click)="selection.clear()">
+        <mat-icon>clear</mat-icon>
+        Desmarcar
+      </button>
+    </div>
+  </div>
+
   <div class="table-card mat-elevation-z2">
     <table mat-table [dataSource]="credenciales()" class="w-100">
       
+      <!-- Checkbox Selection Column -->
+      <ng-container matColumnDef="select">
+        <th mat-header-cell *matHeaderCellDef class="px-2">
+          <mat-checkbox (change)="$event ? masterToggle() : null"
+                        [checked]="selection.hasValue() && isAllSelected()"
+                        [indeterminate]="selection.hasValue() && !isAllSelected()">
+          </mat-checkbox>
+        </th>
+        <td mat-cell *matCellDef="let row" class="px-2">
+          <mat-checkbox (click)="$event.stopPropagation()"
+                        (change)="$event ? selection.toggle(row.id) : null"
+                        [checked]="selection.isSelected(row.id)">
+          </mat-checkbox>
+        </td>
+      </ng-container>
+
       <!-- Foto Column -->
       <ng-container matColumnDef="foto">
         <th mat-header-cell *matHeaderCellDef>Foto</th>
@@ -76,6 +132,35 @@
         </td>
       </ng-container>
 
+      <!-- Oficina Column -->
+      <ng-container matColumnDef="oficina">
+        <th mat-header-cell *matHeaderCellDef>Oficina Institucional</th>
+        <td mat-cell *matCellDef="let row">
+          @if (getExpandedOficina(row); as ofic) {
+            <span class="oficina-tag">{{ ofic['nombre'] }}</span>
+          } @else {
+            <span class="text-secondary">-</span>
+          }
+        </td>
+      </ng-container>
+
+      <!-- Documento de Designación / Resolución Column -->
+      <ng-container matColumnDef="documento">
+        <th mat-header-cell *matHeaderCellDef>Resolución / Doc. Designación</th>
+        <td mat-cell *matCellDef="let row">
+          @if (getExpandedDocumento(row); as doc) {
+            <div class="doc-badge-group">
+              <span class="doc-number-tag">{{ doc['numero'] }}</span>
+              <button *ngIf="doc['archivo']" mat-icon-button color="primary" class="btn-pdf-mini" (click)="verDocumentoPdf(row)" matTooltip="Ver PDF de Resolución">
+                <mat-icon>picture_as_pdf</mat-icon>
+              </button>
+            </div>
+          } @else {
+            <span class="text-secondary">-</span>
+          }
+        </td>
+      </ng-container>
+
       <!-- Celular Column -->
       <ng-container matColumnDef="celular">
         <th mat-header-cell *matHeaderCellDef>Celular</th>
@@ -101,6 +186,10 @@
           <div class="actions-wrapper">
             <button mat-icon-button color="primary" matTooltip="Ver Dashboard / Fotocheck" (click)="verDashboard(row)">
               <mat-icon>qr_code_scanner</mat-icon>
+            </button>
+
+            <button mat-icon-button color="accent" matTooltip="Descargar Imagen QR (PNG)" (click)="descargarQr(row)">
+              <mat-icon>download</mat-icon>
             </button>
 
             <button mat-icon-button matTooltip="Copiar URL del QR" (click)="copiarUrl(row)">

@@ -1,0 +1,172 @@
+<div class="modal-docs-container">
+  <div class="modal-header">
+    <div class="title-group">
+      <mat-icon color="primary">description</mat-icon>
+      <h2>Documentos de Designación y Resoluciones</h2>
+    </div>
+
+    <div class="header-btns">
+      <button mat-flat-button color="primary" (click)="toggleForm()">
+        <mat-icon>{{ showForm() ? 'list' : 'add' }}</mat-icon>
+        <span>{{ showForm() ? 'Ver Lista' : 'Nuevo Documento' }}</span>
+      </button>
+      <button mat-icon-button mat-dialog-close matTooltip="Cerrar">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-body">
+    <!-- FORMULARIO DE CREACIÓN / EDICIÓN -->
+    @if (showForm()) {
+      <form [formGroup]="form" (ngSubmit)="guardar()" class="doc-form fade-in">
+        <h3>{{ editingId() ? 'Editar Documento' : 'Registrar Nuevo Documento de Designación' }}</h3>
+        
+        <div class="form-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Tipo de Documento</mat-label>
+            <mat-select formControlName="tipo_documento">
+              <mat-option value="RESOLUCION DIRECTORAL REGIONAL">Resolución Directoral Regional (RDR)</mat-option>
+              <mat-option value="RESOLUCION">Resolución Directoral / Ejecutiva</mat-option>
+              <mat-option value="OFICIO">Oficio Institucional</mat-option>
+              <mat-option value="CONTRATO">Contrato de Trabajo / Servicio</mat-option>
+              <mat-option value="MEMORANDUM">Memorándum</mat-option>
+              <mat-option value="OTRO">Otro Documento Oficial</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>N° / Código del Documento</mat-label>
+            <input matInput formControlName="numero" placeholder="Ej. R.D. N° 045-2026-DRTC-P" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha de Emisión</mat-label>
+            <input matInput type="date" formControlName="fecha_emision" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Estado</mat-label>
+            <mat-select formControlName="estado">
+              <mat-option value="VIGENTE">VIGENTE</mat-option>
+              <mat-option value="FINALIZADO">FINALIZADO</mat-option>
+              <mat-option value="ANULADO">ANULADO</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline" class="w-full">
+          <mat-label>Asunto / Descripción del Cargo u Oficina</mat-label>
+          <textarea matInput formControlName="asunto" rows="2" placeholder="Ej. Designación de personal en la Sub Dirección de Licencias 2026"></textarea>
+        </mat-form-field>
+
+        <div class="file-upload-box">
+          <button type="button" mat-stroked-button color="primary" (click)="pdfInput.click()">
+            <mat-icon>cloud_upload</mat-icon>
+            Adjuntar Documento PDF / Imagen (Límite: {{ configService.maxFileUploadMB() }} MB)
+          </button>
+          <input type="file" #pdfInput hidden accept="application/pdf,image/jpeg,image/png" (change)="onFileSelected($event)" />
+          
+          <div class="file-selected-badge" *ngIf="selectedFileName()">
+            <mat-icon color="primary">insert_drive_file</mat-icon>
+            <span class="file-name-text">{{ selectedFileName() }}</span>
+            <span class="file-size-tag" *ngIf="selectedFileSize()">({{ selectedFileSize() }})</span>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" mat-button (click)="toggleForm()">Cancelar</button>
+          <button type="submit" mat-flat-button color="primary" [disabled]="form.invalid || isSaving()">
+            <mat-icon>save</mat-icon>
+            Guardar Documento
+          </button>
+        </div>
+      </form>
+    } @else {
+      <!-- TABLA DE DOCUMENTOS -->
+      @if (isLoading()) {
+        <div class="loading-state">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Cargando documentos de designación...</p>
+        </div>
+      } @else {
+        <div class="table-container">
+          <table mat-table [dataSource]="documentos()" class="w-full">
+            
+            <ng-container matColumnDef="tipo">
+              <th mat-header-cell *matHeaderCellDef>Tipo</th>
+              <td mat-cell *matCellDef="let doc">
+                <span class="doc-type-chip">{{ doc['tipo_documento'] || 'RESOLUCION' }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="numero">
+              <th mat-header-cell *matHeaderCellDef>Número de Documento</th>
+              <td mat-cell *matCellDef="let doc">
+                <strong class="doc-num-text">{{ doc['numero'] }}</strong>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="fecha">
+              <th mat-header-cell *matHeaderCellDef>Fecha</th>
+              <td mat-cell *matCellDef="let doc">
+                {{ doc['fecha_emision'] | date:'dd/MM/yyyy' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="asunto">
+              <th mat-header-cell *matHeaderCellDef>Asunto</th>
+              <td mat-cell *matCellDef="let doc">
+                <span class="asunto-text">{{ doc['asunto'] || '-' }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="archivo">
+              <th mat-header-cell *matHeaderCellDef>PDF / Archivo</th>
+              <td mat-cell *matCellDef="let doc">
+                <button *ngIf="doc['archivo']" mat-stroked-button color="primary" class="btn-pdf-view" (click)="verArchivo(doc)">
+                  <mat-icon>picture_as_pdf</mat-icon>
+                  Ver PDF
+                </button>
+                <span *ngIf="!doc['archivo']" class="no-file-text">Sin archivo</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="estado">
+              <th mat-header-cell *matHeaderCellDef>Estado</th>
+              <td mat-cell *matCellDef="let doc">
+                <span class="status-chip" [ngClass]="doc['estado'] || 'VIGENTE'">
+                  {{ doc['estado'] || 'VIGENTE' }}
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="acciones">
+              <th mat-header-cell *matHeaderCellDef>Acciones</th>
+              <td mat-cell *matCellDef="let doc">
+                <div class="row-actions">
+                  <button mat-icon-button color="primary" (click)="toggleForm(doc)" matTooltip="Editar">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button color="warn" (click)="eliminar(doc)" matTooltip="Eliminar">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row-hover"></tr>
+          </table>
+
+          @if (documentos().length === 0) {
+            <div class="empty-docs">
+              <mat-icon>description</mat-icon>
+              <p>No hay documentos de designación ni resoluciones registradas.</p>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

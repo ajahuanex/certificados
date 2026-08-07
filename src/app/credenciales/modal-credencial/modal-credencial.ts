@@ -11,6 +11,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSelectModule } from '@angular/material/select';
 
+import { DocumentosDesignacionService } from '../../core/services/documentos-designacion.service';
+import { OficinasService } from '../../core/services/oficinas.service';
+import { ConfiguracionService } from '../../core/services/configuracion.service';
+
 @Component({
   selector: 'app-modal-credencial',
   standalone: true,
@@ -30,12 +34,18 @@ import { MatSelectModule } from '@angular/material/select';
 export class ModalCredencial implements OnInit {
   private fb = inject(FormBuilder);
   private credencialesService = inject(CredencialesService);
+  private docsService = inject(DocumentosDesignacionService);
+  private oficinasService = inject(OficinasService);
+  public configService = inject(ConfiguracionService);
   private snackBar = inject(MatSnackBar);
   dialogRef = inject(MatDialogRef<ModalCredencial>);
 
   isLoading = signal<boolean>(false);
   selectedFile: File | null = null;
   photoPreview = signal<string | null>(null);
+  selectedFileSize = signal<string>('');
+  documentos = signal<RecordModel[]>([]);
+  oficinas = signal<RecordModel[]>([]);
 
   form = this.fb.group({
     dni: ['', [Validators.required, Validators.pattern(/^[0-9]{8}$/)]],
@@ -44,12 +54,36 @@ export class ModalCredencial implements OnInit {
     periodo: ['2026', [Validators.required]],
     celular: [''],
     direccion: ['Jr. Lima #994'],
-    estado: ['VIGENTE', [Validators.required]]
+    estado: ['VIGENTE', [Validators.required]],
+    documento_designacion: ['', [Validators.required]],
+    oficina: ['']
   });
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: RecordModel | null) {}
 
-  ngOnInit(): void {
+  formatFileSize(bytes?: number): string {
+    if (!bytes || bytes <= 0) return '';
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const listDocs = await this.docsService.getDocumentos();
+      this.documentos.set(listDocs);
+    } catch (e: any) {
+      console.error('Error cargando documentos de designación:', e);
+    }
+
+    try {
+      const listOfic = await this.oficinasService.getOficinas();
+      this.oficinas.set(listOfic);
+    } catch (e: any) {
+      console.error('Error cargando oficinas:', e);
+    }
+
     if (this.data) {
       this.form.patchValue({
         dni: this.data['dni'] || '',
@@ -58,7 +92,9 @@ export class ModalCredencial implements OnInit {
         periodo: this.data['periodo'] || '2026',
         celular: this.data['celular'] || '',
         direccion: this.data['direccion'] || 'Jr. Lima #994',
-        estado: this.data['estado'] || 'VIGENTE'
+        estado: this.data['estado'] || 'VIGENTE',
+        documento_designacion: this.data['documento_designacion'] || '',
+        oficina: this.data['oficina'] || ''
       });
 
       if (this.data['foto']) {
@@ -70,7 +106,18 @@ export class ModalCredencial implements OnInit {
   onFileSelected(event: any): void {
     const file = event.target.files[0];
     if (file) {
+      const sizeStr = this.formatFileSize(file.size);
+      const MAX_SIZE = this.configService.getMaxFileSizeBytes();
+      const maxMB = this.configService.maxFileUploadMB();
+      if (file.size > MAX_SIZE) {
+        this.snackBar.open(`¡Atención! La foto pesa ${sizeStr}, lo cual supera el límite configurado de ${maxMB} MB.`, 'Cerrar', { duration: 6000 });
+        event.target.value = '';
+        this.selectedFile = null;
+        this.selectedFileSize.set('');
+        return;
+      }
       this.selectedFile = file;
+      this.selectedFileSize.set(sizeStr);
       const reader = new FileReader();
       reader.onload = () => {
         this.photoPreview.set(reader.result as string);
@@ -95,7 +142,9 @@ export class ModalCredencial implements OnInit {
         periodo: val.periodo!,
         celular: val.celular || '',
         direccion: val.direccion || '',
-        estado: val.estado as any
+        estado: val.estado as any,
+        documento_designacion: val.documento_designacion || '',
+        oficina: val.oficina || ''
       };
 
       if (this.data) {

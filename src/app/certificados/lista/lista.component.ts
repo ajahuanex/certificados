@@ -12,7 +12,7 @@ import { CertificadosService } from '../../core/services/certificados.service';
 import { PocketbaseService } from '../../core/services/pocketbase.service';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatCardModule } from '@angular/material/card';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
@@ -41,17 +41,60 @@ export class ListaComponent implements OnInit {
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
 
-  searchDni = signal<string>('');
+  filterSearch = signal<string>('');
   certificados = signal<any[]>([]);
+  totalItems = signal<number>(0);
+  pageSize = signal<number>(15);
+  pageIndex = signal<number>(0);
   isLoading = signal<boolean>(false);
 
-  dataSource = signal<any[]>([]);
-  displayedColumns: string[] = ['index', 'dni', 'actividad', 'fecha', 'numero', 'acciones'];
+  displayedColumns: string[] = ['index', 'dni', 'nombre_completo', 'actividad', 'fecha', 'numero', 'acciones'];
 
-  ngOnInit() {
+  ngOnInit(): void {
+    this.cargarCertificados();
   }
 
-  openModal(certificado?: any) {
+  async cargarCertificados(): Promise<void> {
+    this.isLoading.set(true);
+    try {
+      let filter = '';
+      const search = this.filterSearch().trim();
+      if (search) {
+        filter = `dni ~ "${search}" || nombre_completo ~ "${search}" || actividad ~ "${search}" || numero ~ "${search}"`;
+      }
+
+      const res = await this.certificadosService.getCertificados(
+        this.pageIndex() + 1,
+        this.pageSize(),
+        filter
+      );
+      this.certificados.set(res.items);
+      this.totalItems.set(res.totalItems);
+    } catch (e: any) {
+      console.error('Error al cargar certificados:', e);
+      this.snackBar.open('Error al obtener certificados', 'Cerrar', { duration: 3000 });
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  onSearch(): void {
+    this.pageIndex.set(0);
+    this.cargarCertificados();
+  }
+
+  limpiarBusqueda(): void {
+    this.filterSearch.set('');
+    this.onSearch();
+  }
+
+  onPageChange(event: PageEvent): void {
+    this.pageIndex.set(event.pageIndex);
+    this.pageSize.set(event.pageSize);
+    this.cargarCertificados();
+  }
+
+  openModal(certificado?: any): void {
     const dialogRef = this.dialog.open(ModalCertificado, {
       width: '600px',
       data: certificado || null,
@@ -60,48 +103,32 @@ export class ListaComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.onSearch();
+        this.cargarCertificados();
       }
     });
   }
 
-  async deleteCertificado(id: string) {
+  async deleteCertificado(id: string): Promise<void> {
     if (confirm('¿Desea eliminar este certificado?')) {
       try {
         await this.certificadosService.deleteCertificado(id);
         this.snackBar.open('Certificado eliminado', 'Cerrar', { duration: 3000 });
-        this.onSearch();
+        this.cargarCertificados();
       } catch (e: any) {
         this.snackBar.open('Error al eliminar: ' + e.message, 'Cerrar', { duration: 4000 });
       }
     }
   }
 
-  async onSearch() {
-    if (!this.searchDni() || this.searchDni().length < 8) return;
-
-    this.isLoading.set(true);
-    try {
-      const records = await this.pbService.pb.collection('certificados').getFullList({
-        filter: `dni = "${this.searchDni()}"`,
-        sort: '-fecha',
-        expand: 'evento'
-      });
-      this.certificados.set(records);
-      this.dataSource.set(records);
-    } catch (e) {
-      console.error('Error buscando certificados:', e);
-    } finally {
-      this.isLoading.set(false);
-    }
-  }
-
-  downloadPdf(certificado: any) {
+  downloadPdf(certificado: any): void {
     if (certificado.archivo) {
       const url = this.pbService.pb.files.getURL(certificado, certificado.archivo);
       window.open(url, '_blank');
     } else if (certificado.url_externa) {
       window.open(certificado.url_externa, '_blank');
+    } else {
+      this.snackBar.open('Este certificado no tiene archivo PDF ni enlace adjunto.', 'Cerrar', { duration: 3000 });
     }
   }
 }
+

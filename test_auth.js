@@ -4,7 +4,7 @@ async function testAuth() {
     const pb = new PocketBase('http://127.0.0.1:8093');
     
     const identity = '12345678';
-    const password = 'admin123456';
+    const password = 'admin123';
     
     console.log(`Intentando autenticar ${identity} en http://127.0.0.1:8093...`);
     

@@ -7,6 +7,11 @@ export const authGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   if (authService.isLoggedIn()) {
+    const user = authService.currentUser() as any;
+    // Un usuario con perfil VERIFICADOR solo puede ver fotos en consultas, no el panel de administración
+    if (user?.perfil === 'VERIFICADOR') {
+      return router.parseUrl('/');
+    }
     return true;
   }
 

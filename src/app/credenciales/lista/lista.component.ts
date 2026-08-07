@@ -10,10 +10,17 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { SelectionModel } from '@angular/cdk/collections';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { Router } from '@angular/router';
 import { RecordModel } from 'pocketbase';
 import { CredencialesService } from '../../core/services/credenciales.service';
 import { ModalCredencial } from '../modal-credencial/modal-credencial';
+import { ModalImportarCredenciales } from '../modal-importar-credenciales/modal-importar-credenciales';
+import { ModalDocumentosDesignacion } from '../modal-documentos-designacion/modal-documentos-designacion';
+import { ModalOficinas } from '../modal-oficinas/modal-oficinas';
+import { ModalAsignacionMasiva } from '../modal-asignacion-masiva/modal-asignacion-masiva';
+import * as XLSX from 'xlsx';
 
 @Component({
   selector: 'app-credenciales-lista',
@@ -29,7 +36,8 @@ import { ModalCredencial } from '../modal-credencial/modal-credencial';
     MatFormFieldModule,
     MatDialogModule,
     MatSnackBarModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatCheckboxModule
   ],
   templateUrl: './lista.component.html',
   styleUrl: './lista.component.scss'
@@ -48,10 +56,45 @@ export class ListaComponent implements OnInit {
   filterSearch = signal('');
   isLoading = signal(false);
 
-  displayedColumns: string[] = ['foto', 'dni', 'nombre_apellidos', 'cargo', 'periodo', 'celular', 'estado', 'acciones'];
+  selection = new SelectionModel<string>(true, []);
+
+  displayedColumns: string[] = ['select', 'foto', 'dni', 'nombre_apellidos', 'cargo', 'periodo', 'oficina', 'documento', 'celular', 'estado', 'acciones'];
 
   ngOnInit(): void {
     this.cargarCredenciales();
+  }
+
+  isAllSelected(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.credenciales().length;
+    return numSelected > 0 && numSelected === numRows;
+  }
+
+  masterToggle(): void {
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      this.credenciales().forEach(row => this.selection.select(row.id));
+    }
+  }
+
+  openAsignacionMasivaModal(): void {
+    if (this.selection.selected.length === 0) {
+      this.snackBar.open('Seleccione al menos una credencial para realizar la asignación masiva.', 'Cerrar', { duration: 3000 });
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ModalAsignacionMasiva, {
+      width: '600px',
+      data: { selectedIds: this.selection.selected }
+    });
+
+    dialogRef.afterClosed().subscribe(reloaded => {
+      if (reloaded) {
+        this.selection.clear();
+        this.cargarCredenciales();
+      }
+    });
   }
 
   async cargarCredenciales(): Promise<void> {
@@ -124,9 +167,132 @@ export class ListaComponent implements OnInit {
     });
   }
 
+  openImportModal(): void {
+    const dialogRef = this.dialog.open(ModalImportarCredenciales, {
+      width: '550px'
+    });
+
+    dialogRef.afterClosed().subscribe(reloaded => {
+      if (reloaded) {
+        this.cargarCredenciales();
+      }
+    });
+  }
+
+  openDocumentosModal(): void {
+    const dialogRef = this.dialog.open(ModalDocumentosDesignacion, {
+      width: '950px',
+      maxWidth: '95vw'
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      this.cargarCredenciales();
+    });
+  }
+
+  openOficinasModal(): void {
+    const dialogRef = this.dialog.open(ModalOficinas, {
+      width: '850px',
+      maxWidth: '95vw'
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      this.cargarCredenciales();
+    });
+  }
+
+  getExpandedDocumento(row: RecordModel): RecordModel | null {
+    if (!row || !row.expand) return null;
+    const doc = row.expand['documento_designacion'];
+    if (!doc) return null;
+    if (Array.isArray(doc)) return doc[0] || null;
+    return doc;
+  }
+
+  getExpandedOficina(row: RecordModel): RecordModel | null {
+    if (!row || !row.expand) return null;
+    const ofic = row.expand['oficina'];
+    if (!ofic) return null;
+    if (Array.isArray(ofic)) return ofic[0] || null;
+    return ofic;
+  }
+
+  getDocumentoNumero(row: RecordModel): string {
+    const doc = this.getExpandedDocumento(row);
+    return doc ? doc['numero'] : '';
+  }
+
+  verDocumentoPdf(row: RecordModel): void {
+    const doc = this.getExpandedDocumento(row);
+    if (doc && doc['archivo']) {
+      const url = this.credencialesService.getFileUrl(doc, doc['archivo']);
+      window.open(url, '_blank');
+    }
+  }
+
+  async exportarExcel(): Promise<void> {
+    this.isLoading.set(true);
+    try {
+      let filter = '';
+      const search = this.filterSearch().trim();
+      if (search) {
+        filter = `dni ~ "${search}" || nombre_apellidos ~ "${search}" || cargo ~ "${search}"`;
+      }
+
+      const all = await this.credencialesService.getAllCredenciales(filter);
+      if (!all || all.length === 0) {
+        this.snackBar.open('No hay credenciales para exportar.', 'Cerrar', { duration: 3000 });
+        return;
+      }
+
+      const exportData = all.map(item => ({
+        'DNI': item['dni'] || '',
+        'Nombres y Apellidos': item['nombre_apellidos'] || '',
+        'Cargo': item['cargo'] || '',
+        'Periodo': item['periodo'] || '',
+        'Celular': item['celular'] || '',
+        'Dirección': item['direccion'] || '',
+        'Estado': item['estado'] || 'VIGENTE',
+        'Código UUID': item['codigo_uuid'] || item.id,
+        'Enlace Verificación QR': this.credencialesService.getVerificationUrl(item['codigo_uuid'] || item.id)
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Credenciales');
+
+      const fileName = `credenciales_exportadas_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      this.snackBar.open(`Exportadas ${all.length} credenciales a Excel`, 'OK', { duration: 3000 });
+    } catch (e: any) {
+      console.error('Error al exportar credenciales:', e);
+      this.snackBar.open('Error al exportar a Excel', 'Cerrar', { duration: 3000 });
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
   verDashboard(credencial: RecordModel): void {
     const uuid = credencial['codigo_uuid'] || credencial.id;
     window.open(`/credencial/${uuid}`, '_blank');
+  }
+
+  async descargarQr(credencial: RecordModel): Promise<void> {
+    try {
+      const uuid = credencial['codigo_uuid'] || credencial.id;
+      const dni = credencial['dni'] || 'credencial';
+      const qrUrl = await this.credencialesService.generateQrDataUrl(uuid);
+
+      const link = document.createElement('a');
+      link.href = qrUrl;
+      link.download = `QR_Credencial_${dni}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      this.snackBar.open(`Código QR (DNI ${dni}) descargado`, 'OK', { duration: 3000 });
+    } catch (e: any) {
+      this.snackBar.open('Error al generar código QR', 'Cerrar', { duration: 3000 });
+    }
   }
 
   copiarUrl(credencial: RecordModel): void {

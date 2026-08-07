@@ -1,7 +1,7 @@
-<div class="fade-in" style="padding: 20px;">
-  <div class="header-actions" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+<div class="eventos-container fade-in">
+  <div class="header-actions">
     <div>
-      <h1 style="margin:0">Eventos y Cursos</h1>
+      <h1>Eventos y Cursos</h1>
       <p>Gestión de eventos, cursos y capacitaciones.</p>
     </div>
     <button mat-raised-button color="primary" (click)="openModal()">
@@ -10,8 +10,8 @@
     </button>
   </div>
 
-  <div class="table-container mat-elevation-z2" style="background: white; border-radius: 8px; overflow:hidden">
-    <table mat-table [dataSource]="eventos()" class="w-full" style="width: 100%;">
+  <div class="table-container mat-elevation-z2">
+    <table mat-table [dataSource]="eventos()" class="w-full">
       <ng-container matColumnDef="index">
         <th mat-header-cell *matHeaderCellDef> # </th>
         <td mat-cell *matCellDef="let element; let i = index"> {{ i + 1 }} </td>
@@ -53,8 +53,8 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row-hover"></tr>
     </table>
     
-    @if(eventos().length === 0) {
-      <div style="padding: 20px; text-align: center; color: #666;">
+    @if (eventos().length === 0) {
+      <div class="empty-state">
         No hay eventos registrados.
       </div>
     }
